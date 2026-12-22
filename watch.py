@@ -48,6 +48,10 @@ def upcoming():
         if sh.get("on"): L.append((sh["time"], "الشورت اليومي", ""))
         ar = st.get("appreels") or {}
         if ar.get("on", True): L.append((ar.get("time", "19:30"), "ريل شرح البرنامج", ""))
+        try:
+            import paper
+            L += [(t, "ريل الكولاج", "") for t in paper.slots()]
+        except Exception: pass
         if st["products"]["on"]: L.append((st["products"]["time"], "منتج MQL5", ""))
         out += [dict(date=str(d), at=t.zfill(5), title=a, why=w) for t, a, w in L if i or t.zfill(5) > f"{n:%H:%M}"]
     return sorted(out, key=lambda x: (x["date"], x["at"]))[:12]

@@ -14,6 +14,7 @@ from pathlib import Path
 from common import OFF1, OFF2, OFF3, now, jread, jwrite, log, settings, LABELS, BAGHDAD
 import office3
 import health
+import paper
 
 STATE_FILE = OFF3 / "بوت صاحب الصفحة.json"
 
@@ -459,6 +460,15 @@ def poll():
                                         except Exception:
                                             pass
 
+                        cmd = paper.match(text)      # أوامر ريلزات الكولاج: «ريلز»، «ريلز 3»، «ريلز وقف»...
+                        if cmd:
+                            s["offset"] = offset
+                            save_state(s)      # قبل التنفيذ: حتى لو انقطعت الجولة ما ينعاد الأمر
+                            if cmd[0] == "now":
+                                send("دا أنشر الريل الجاي هسه، انتظر كم دقيقة ⏳")
+                            send(*paper.handle(cmd))
+                            continue
+
                         if text_content:
                             waiting_key, waiting_entry = get_newest_waiting_own(s)
                             if waiting_entry:
@@ -574,6 +584,14 @@ def poll():
                                 })
                             except Exception:
                                 pass
+                    elif data.startswith("reel:"):
+                        s["offset"] = offset
+                        save_state(s)
+                        if data == "reel:now":
+                            send("دا أنشر الريل الجاي هسه، انتظر كم دقيقة ⏳")
+                        r = paper.callback(data)
+                        if r:
+                            send(*r)
                     elif data.startswith("pub:"):
                         key = data[4:]
                         entry = s.get("own", {}).get(key)
@@ -670,6 +688,7 @@ def poll():
     save_state(s)
 
     check_scheduled_own()
+    paper.hello()
     drafts_out()
     weekly_if_due()
 
