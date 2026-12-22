@@ -1,0 +1,74 @@
+name: offices
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "test = build only, never publish"
+        type: choice
+        options: [test, run]
+        default: test
+permissions:
+  contents: read
+concurrency:
+  group: offices
+  cancel-in-progress: false
+jobs:
+  tick:
+    # The schedule works only after the LIVE variable is set to 1
+    if: github.event_name == 'workflow_dispatch' || vars.LIVE == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'run' }}
+      PYTHONIOENCODING: utf-8
+      PYTHONUTF8: "1"
+      GO_SOURCE: web
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/gold-offices-data
+          token: ${{ secrets.DATA_TOKEN }}
+          path: data
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.14"}
+      - name: Tools
+        run: |
+          pip install -q pillow numpy edge-tts
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg fonts-noto-color-emoji > /dev/null
+          python - <<'PY'
+          import json, os
+          d = os.path.abspath("data"); a = d + "/_assets/"
+          json.dump(dict(ROOT=d, POSES=a+"poses", FONTS=a+"fonts", CHROME="/usr/bin/google-chrome", YT_KIT=a+"yt_kit", MQL5_KIT=a+"mql5_kit",
+              SITE_ASSETS=a+"site_assets", PACK=a+"none.json", MARKET=a+"market_state.json", OUTRO=a+"outro_9x16.mp4", GEMINI_TTS=a+"gemini_tts.py",
+              EDGE_TTS="edge-tts", YT_VIDEOS=a+"yt_kit", MT5_FILES=d+"/1 - البحث والتحليل/بيانات من النت"), open("paths.json", "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+      - name: Tick
+        env:
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TG_RELAY_KEY: ${{ secrets.TG_RELAY_KEY }}
+          TG_RELAY_URL: ${{ secrets.TG_RELAY_URL }}
+        run: |
+          if [ "$MODE" = run ]; then python tick.py run; else python cloudtest.py; fi
+      - name: Save
+        if: always()
+        working-directory: data
+        run: |
+          git config user.name offices; git config user.email offices@users.noreply.github.com
+          if [ "$MODE" != run ]; then
+            git checkout -q -b test; git add -A; git commit -qm test || true; git push -qf origin test; exit 0
+          fi
+          if [ -f .squash ]; then
+            rm .squash; git checkout -q --orphan small; git add -A; git commit -qm "$(date -u +%F) squash"; git push -qf origin small:main; exit 0
+          fi
+          git add -A; git diff --cached --quiet && exit 0
+          git commit -qm "tick $(date -u +%FT%H:%M)"
+          for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git pull -q --rebase origin main; sleep 5; done
+          exit 1

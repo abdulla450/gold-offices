@@ -1,0 +1,32 @@
+# -*- coding: utf-8 -*-
+"""فحص السحابة: يبني كلشي وما ينشر أي شي. النتيجة تنحفظ بفرع test بالمستودع الخاص."""
+import subprocess, sys, shutil, time
+from common import CODE, CHROME, ROOT, OFF2, OFF3, now, jread, jwrite
+import office3, tt
+
+out = []
+def step(name, fn):
+    t = time.time()
+    try: r = fn(); out.append(dict(name=name, ok=True, info=str(r)[-400:], s=round(time.time() - t)))
+    except BaseException as e: out.append(dict(name=name, ok=False, info=f"{type(e).__name__}: {e}"[-600:], s=round(time.time() - t)))
+    print(name, "ok" if out[-1]["ok"] else "FAILED")
+
+def py(*a):
+    def f():
+        r = subprocess.run([sys.executable, *a], cwd=CODE, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=700)
+        if r.returncode: raise RuntimeError((r.stderr or r.stdout)[-500:])
+        return r.stdout
+    return f
+
+d = OFF2 / str(now().date())
+for m in ("مساء",): shutil.rmtree(d / m, ignore_errors=True)
+step("web", py("web.py")); step("office1", py("office1.py")); step("evening cards", py("office2.py", "evening"))
+step("brain", py("brain.py")); step("radar", py("radar.py")); step("news dry", py("tgnews.py", "dry"))
+step("plan", py("tick.py", "plan"))
+step("facebook key", lambda: bool(office3.call("GET", office3.PAGE, {"fields": "id"})))
+step("telegram", lambda: bool(office3.tg_call("getMe")))
+step("buffer key", py("tt.py", "check"))
+step("ffmpeg reel", lambda: office3.ig_video(next(ROOT.glob("8 - */جاهزة/*/فيديو.mp4"))))
+step("chrome", lambda: subprocess.run([CHROME, "--version"], capture_output=True, text=True).stdout)
+jwrite(ROOT / "cloud" / "نتيجة الفحص.json", out)
+print("result:", sum(x["ok"] for x in out), "/", len(out))

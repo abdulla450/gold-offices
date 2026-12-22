@@ -1,0 +1,86 @@
+# -*- coding: utf-8 -*-
+"""موزع السحابة: يشتغل كل 5 دقايق على GitHub Actions بدل مهام ويندوز. يشوف شنو صار وقته ويشغله مرة وحدة، ويعوّض اللي فات.
+python tick.py plan | run | status"""
+import os, re, sys, subprocess, time, datetime as dt
+import common
+from common import CODE, MODES, OFF2, ROOT, jread, jwrite, log, now, settings
+
+STATE = ROOT / "cloud" / "آخر تشغيل.json"
+MEDIA = {".png", ".jpg", ".jpeg", ".mp4", ".mov", ".webm"}
+KEEP_DAYS, BUDGET = 7, 40 * 60
+HEAVY = {"run_all.py", "shortd.py", "office6.py", "tt.py", "owner.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
+
+def jobs(st):
+    """[(الاسم، الأمر، الوقت أو None، كل كم دقيقة، الإزاحة، المهلة بالثواني)] بترتيب التشغيل."""
+    first = [("web", ["web.py"], None, 5, 0, 300), ("owner", ["owner.py", "poll"], None, 5, 0, 900)]
+    if st["alerts"]["on"]: first.append(("alerts", ["alerts.py"], None, 5, 0, 600))
+    if st["tg_news"]["on"]: first.append(("tgnews", ["tgnews.py"], None, int(st["tg_news"]["every"]), 2, 300))
+    daily = [(m, ["run_all.py", m], st[m]["time"], 0, 0, 1500) for m in MODES if st[m]["on"]]
+    daily += [(f"track-{t}", ["run_all.py", "track"], t, 0, 0, 600) for t in st["track_times"]]
+    if st["products"]["on"]: daily.append(("products", ["office6.py", "auto"], st["products"]["time"], 0, 0, 1500))
+    sh = st.get("short") or dict(on=True, time="11:00")
+    if sh["on"]: daily.append(("short", ["shortd.py", "run"], sh["time"], 0, 0, 1500))
+    last = []
+    if st.get("share_tiktok", True) or st.get("share_instagram", True): last.append(("tt", ["tt.py", "queue"], None, 120, 20, 900))
+    last += [("radar", ["radar.py"], None, 30, 10, 660), ("brain", ["brain.py"], None, 30, 15, 300), ("health", ["health.py"], None, 60, 25, 300)]
+    return first + sorted(daily, key=lambda j: j[2].zfill(5)) + last
+
+def slot(job, n):
+    """آخر موعد للمهمة قبل هسه."""
+    day = n.replace(hour=0, minute=0, second=0, microsecond=0)
+    if job[2]:
+        h, m = map(int, job[2].split(":")); s = day.replace(hour=h, minute=m)
+        return s if s <= n else s - dt.timedelta(days=1)
+    return day + dt.timedelta(minutes=((int((n - day).total_seconds() // 60) - job[4]) // job[3]) * job[3] + job[4])
+
+def due(job, state, n, fresh):
+    s = slot(job, n); old = state.get(job[0]); late = (n - s).total_seconds() / 60
+    if old and dt.datetime.fromisoformat(old) >= s: return False
+    if job[2]: return late <= (10 if fresh else 180)      # أول تشغيل: ما ننشر مواعيد قديمة دفعة وحدة
+    return True
+
+def run():
+    t0 = time.time(); st = settings(); state = jread(STATE, {}) or {}; fresh = not state; ran = []
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8", "GO_SOURCE": "web"}
+    for job in jobs(st):
+        n = now(); name, cmd, *_, limit = job
+        if not due(job, state, n, fresh):
+            if fresh: state[name] = slot(job, n).isoformat()
+            continue
+        if time.time() - t0 > BUDGET: log("السحابة", "خلص وقت الجولة، الباقي بالجولة الجاية"); break
+        state[name] = slot(job, n).isoformat(); jwrite(STATE, state)      # قبل التشغيل: حتى لو انقطعت الجولة ما ينشر مرتين
+        try:
+            r = subprocess.run([sys.executable, *cmd], cwd=CODE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=limit)
+            if r.returncode: log("السحابة", f"فشل {name}: {(r.stderr or r.stdout or '').strip()[-300:]}")
+        except subprocess.TimeoutExpired: log("السحابة", f"فشل {name}: طوّل أكثر من {limit // 60} دقيقة")
+        ran.append(name)
+    clean(state); jwrite(STATE, state)
+    if set(ran) - {"web", "owner", "alerts"}: log("السحابة", "شغلت: " + "، ".join(ran))      # الروتيني كل 5 دقايق ما نكتبه حتى ما يكبر السجل
+    print("ran:", ", ".join(ran) or "-")
+
+def clean(state):
+    """مرة باليوم بعد 4 الفجر: صور وفيديوات البوستات الأقدم من 7 أيام تنمسح (الـ json يبقى). الأحد نصغّر تاريخ المستودع."""
+    n = now(); today = str(n.date())
+    if sys.platform == "win32" or n.hour < 4 or state.get("_clean") == today: return      # بالحاسبة ما نمسح شي أبداً
+    for d in OFF2.iterdir() if OFF2.exists() else []:
+        if re.fullmatch(r"\d{4}-\d\d-\d\d", d.name) and (n.date() - dt.date.fromisoformat(d.name)).days > KEEP_DAYS:
+            for f in d.rglob("*"):
+                if f.is_file() and f.suffix.lower() in MEDIA: f.unlink()
+    if n.weekday() == 6: (ROOT / ".squash").touch()
+    state["_clean"] = today
+
+def main():
+    cmd = (sys.argv[1:] or ["status"])[0]
+    if cmd == "run": return run()
+    state = jread(STATE, {}) or {}; n = now(); js = jobs(settings())
+    if cmd == "plan":
+        d = [j for j in js if due(j, state, n, not state)]
+        for j in d: print(j[0])
+        print("heavy=" + str(int(any(j[1][0] in HEAVY for j in d))))
+    else:
+        for j in js:
+            s = slot(j, n); nxt = s + (dt.timedelta(days=1) if j[2] else dt.timedelta(minutes=j[3]))
+            print(f"{j[0]:<12} آخر تشغيل {state.get(j[0], '-')[:16]} | الموعد الجاي {nxt:%m-%d %H:%M}")
+
+if __name__ == "__main__":
+    main()

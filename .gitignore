@@ -1,0 +1,6 @@
+__pycache__/
+paths.json
+keys.json
+data/
+*.ps1
+BRIEF.md
