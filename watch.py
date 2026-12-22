@@ -8,7 +8,7 @@ from common import ROOT, OFF1, OFF2, OFF3, MODES, WEEKEND, BAGHDAD, COMMON, jrea
 
 PLACE = {"تلكرام": "tg-", "تنبيهات": "alert-", "إضافي": "extra-", "شورت": "short-", "بوستاتي": "own-"}
 FOLD = {v[0]: k for k, v in MODES.items()}
-AD = {"robot", "program", "appvid", "product", "promo"}
+AD = {"robot", "program", "appvid", "appreel", "product", "promo"}
 BADS = ("فشل النشر", "أوقفه الفرز", "أوقفته الجودة")
 
 def title(p, mode):
@@ -46,6 +46,8 @@ def upcoming():
         L = [(st[m]["time"], ("بوست " if m not in WEEKEND else "") + MODES[m][1], plan.get(m, {}).get("why", "")) for m in MODES if st[m]["on"] and (WEEKEND[m] == d.weekday() if m in WEEKEND else d.weekday() in st["days"])]
         sh = st.get("short") or {}
         if sh.get("on"): L.append((sh["time"], "الشورت اليومي", ""))
+        ar = st.get("appreels") or {}
+        if ar.get("on", True): L.append((ar.get("time", "19:30"), "ريل شرح البرنامج", ""))
         if st["products"]["on"]: L.append((st["products"]["time"], "منتج MQL5", ""))
         out += [dict(date=str(d), at=t.zfill(5), title=a, why=w) for t, a, w in L if i or t.zfill(5) > f"{n:%H:%M}"]
     return sorted(out, key=lambda x: (x["date"], x["at"]))[:12]

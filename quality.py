@@ -14,7 +14,7 @@ PROMISE = re.compile(r"ربح(?:ك)? مضمون|أرباح مضمونة|اربا
                      r"guaranteed (?:profit|return)|risk[- ]free|no[- ]loss|never lose", re.I)
 RISK_RE = re.compile(r"تحذير|مخاطر|المخاطرة|خطر|risk", re.I)
 RISK_LINE = "⚠️ التداول فيه مخاطرة عالية وممكن تخسر جزء أو كل رأس مالك. جرّب على حساب تجريبي أول، وهذا مو نصيحة مالية."
-AD_KINDS = {"robot", "program", "appvid"}
+AD_KINDS = {"robot", "program", "appvid", "appreel"}
 URL = re.compile(r"https?://\S+")
 GOOD_URL = re.compile(r"^https?://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/\S*)?$")
 

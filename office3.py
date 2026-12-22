@@ -201,6 +201,13 @@ def share(mode, post, ig=True):
                 tt.later(mode, now().date(), e); log("المكتب 3", f"التيك توك: الحد اليومي خالص، بوست {mode} صار بقائمة الانتظار وينتشر وحده من ينفتح الحد")
             else: log("المكتب 3", f"التيك توك فشل لبوست {mode}: {e} (عيده بـ: py tt.py publish {mode})")
             print("التيك توك فشل:", e)
+    if post.get("youtube") and vfile(post) and settings().get("share_youtube", True) and not post.get("yt_post_id") and not post.get("yt_pending"):      # ريلز شرح البرنامج: يوتيوب شورتس عن طريق Buffer
+        try:
+            import tt
+            if tt.KEY: tt.publish_yt(mode)
+        except Exception as e:
+            log("المكتب 3", f"يوتيوب فشل لبوست {mode}: {e} (عيده بـ: py tt.py publish_yt {mode})")
+            print("يوتيوب فشل:", e)
 
 # ------------------------------------------------------------------ إنستغرام (نفس البوست بالحساب المربوط)
 def ig_account():
@@ -261,18 +268,7 @@ def publish_ig(mode, d=None):
         print("منشور بإنستغرام من قبل:", post["ig_media_id"]); return
     ig = ig_account()
     if vfile(post):      # ريلز من نفس الفيديو المرفوع لفيسبوك
-        # نرفع الملف نفسه مباشرة (رفع على دفعات)، لأن إنستغرام ما يكدر يسحب الفيديو من رابط فيسبوك
-        f = ig_video(folder / vfile(post))
-        cid = call("POST", f"{ig}/media", {"media_type": "REELS", "upload_type": "resumable",
-                                            "caption": ig_caption(post["caption"]), "share_to_feed": "true"})["id"]
-        req = urllib.request.Request(f"https://rupload.facebook.com/ig-api-upload/{API.rsplit('/', 1)[1]}/{cid}", data=f.read_bytes(),
-                                     headers={"Authorization": f"OAuth {TOKEN}", "offset": "0", "file_size": str(f.stat().st_size), "Content-Type": "application/octet-stream"})
-        try:
-            up = json.loads(urllib.request.urlopen(req, timeout=900).read())
-        except urllib.error.HTTPError as e:
-            raise FBError(f"رفع الفيديو لإنستغرام فشل: {e.read()[:200]!r}")
-        if not up.get("success"): raise FBError(f"رفع الفيديو لإنستغرام فشل: {up}")
-        ig_wait(cid, tries=90, what="الفيديو")
+        cid = ig_upload(ig, folder / vfile(post), ig_caption(post["caption"]))
         return ig_done(mode, folder, post, call("POST", f"{ig}/media_publish", {"creation_id": cid})["id"])
     pids = (post.get("fb_photo_ids") if ours(post.get("fb_post_id")) else None) or [call("POST", f"{PAGE}/photos", {"published": "false"},
                                               files={"source": folder / n})["id"] for n in post["images"]]
@@ -291,6 +287,27 @@ def publish_ig(mode, d=None):
         cid = call("POST", f"{ig}/media", {"media_type": "CAROUSEL", "children": ",".join(kids), "caption": cap})["id"]
     ig_wait(cid)
     ig_done(mode, folder, post, call("POST", f"{ig}/media_publish", {"creation_id": cid})["id"])
+
+def ig_upload(ig, src, cap):
+    """يرفع الفيديو مباشرة لإنستغرام ويرجع رقمه وهو جاهز للنشر. الملف الأصلي أول، وإذا انرفض نجرب نسخة بمواصفات ريلز."""
+    err = None
+    for make in (lambda: src, lambda: ig_video(src)):
+        try:
+            f = make(); cid = call("POST", f"{ig}/media", {"media_type": "REELS", "upload_type": "resumable", "caption": cap, "share_to_feed": "true"})["id"]
+            req = urllib.request.Request(f"https://rupload.facebook.com/ig-api-upload/{API.rsplit('/', 1)[1]}/{cid}", data=f.read_bytes(),
+                                         headers={"Authorization": f"OAuth {TOKEN}", "offset": "0", "file_size": str(f.stat().st_size), "Content-Type": "application/octet-stream"})
+            for n in range(6):      # خدمة الرفع ترجع 400 عشوائي بعد ~34 ثانية، ونفس الطلب ينجح بالإعادة (انقاس 22/12)
+                try: up = json.loads(urllib.request.urlopen(req, timeout=900).read()); break
+                except urllib.error.HTTPError as e: why = f"رفع الفيديو لإنستغرام فشل: {e.read()[:200]!r}"
+                except OSError as e: why = f"رفع الفيديو لإنستغرام انقطع: {e}"
+                time.sleep(4)
+            else: raise FBError(why)
+            if not up.get("success"): raise FBError(f"رفع الفيديو لإنستغرام فشل: {up}")
+            ig_wait(cid, tries=90, what="الفيديو"); return cid
+        except (FBError, TimeoutError) as e:
+            if ig_limit(e): raise
+            err = e
+    raise err
 
 def ig_video(src):
     """نسخة بمواصفات ريلز إنستغرام: صوت 128k، moov بالبداية، بدون edit lists، GOP مغلق."""

@@ -64,7 +64,8 @@ DEFAULTS = dict(
     days=[0, 1, 2, 3, 4],            # الاثنين=0 ... الأحد=6
     auto_publish=True,
     products=dict(on=True, time="19:00", every=1),
-    short=dict(on=True, time="11:00"),                  # الشورت اليومي: مقطع 30-45 ثانية من حلقات القناة (shortd.py)      # المكتب السادس: منتج واحد كل يوم من الموافق عليهم، باستمرار
+    short=dict(on=True, time="11:00"),
+    appreels=dict(on=True, time="19:30"),                # ريلز شرح البرنامج: ريل واحد يومياً (appreels.py)                  # الشورت اليومي: مقطع 30-45 ثانية من حلقات القناة (shortd.py)      # المكتب السادس: منتج واحد كل يوم من الموافق عليهم، باستمرار
     alerts=dict(on=True, move=True, econ=True, pre=True, news=True, news_style=0, level="mid", max=4, news_max=6),   # التنبيهات العاجلة
     tg_news=dict(on=True, every=30),      # خبر ذهب كل نص ساعة على التلكرام فقط
     edu3=dict(on=True, every=3),     # بوست تعليمي كل 3 ساعات ليل ونهار (edu.py يعبي المواعيد الفارغة)
@@ -109,7 +110,7 @@ def busy():
 
 # ------------------------------------------------------------------ الفرز: أخبار لو تعليم (الإعلانات ويه التعليم)
 EDU_MODES = {"lesson", "quiz", "sunind", "promo"}                                       # بوستات العطلة التعليمية
-EDU_KINDS = {"video", "appvid", "topic", "indicator", "robot", "program", "tip"}
+EDU_KINDS = {"video", "appvid", "appreel", "topic", "indicator", "robot", "program", "tip"}
 NEWS_CHANNEL = "https://t.me/GoldApro_news"
 
 def category(mode, post=None):

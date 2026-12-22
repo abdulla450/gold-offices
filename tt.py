@@ -14,6 +14,7 @@ API = "https://api.buffer.com"
 UPLOAD = "https://uploads.buffer.com/uploads/url"
 ORG = "6b17a4434fb7683e9f85618b"
 CH = settings().get("tiktok_channel", "6b17a4e35ead0a865d5453d0")
+YT = settings().get("youtube_channel", "6b17a4ba5ead0a865d54525c")
 KEY = office3.secret("BUFFER_API_KEY")
 
 class TTError(Exception):
@@ -174,6 +175,29 @@ def tt_done(mode, ppath, post, pid, r):
     log("المكتب 3", f"انتشر بالتيك توك بوست {mode}" + (" (فيديو)" if post.get("tt_video") else "") + f": {r.get('externalLink') or pid}")
     print("انتشر بالتيك توك:", r.get("externalLink") or pid)
 
+def publish_yt(mode, d=None):
+    """ريل فيديو عمودي -> يوتيوب شورتس بقناة محلل الذهب عن طريق Buffer."""
+    d = d or now().date(); folder = office3.post_dir(mode, d); ppath = folder / "post.json"; post = jread(ppath)
+    if not post: raise SystemExit(f"ماكو بوست جاهز بـ {folder}")
+    if post.get("yt_post_id"): print("منشور باليوتيوب من قبل:", post["yt_post_id"]); return
+    if not KEY: raise TTError("ماكو مفتاح Buffer")
+    if not office3.vfile(post): raise TTError("البوست ما بيه فيديو")
+    vid = upload_file(folder / office3.vfile(post))
+    yt = {"type": "short", "title": (post.get("yt_title") or post.get("title") or "محلل الذهب برو")[:100], "categoryId": "27",
+          "privacy": "public", "madeForKids": False, "isAiGenerated": True, "notifySubscribers": True}
+    inp = {"channelId": YT, "schedulingType": "automatic", "mode": "shareNow", "text": text(post.get("caption", ""), 4900),
+           "assets": [{"video": {"id": vid}}], "metadata": {"youtube": yt}, "source": "gold-offices"}
+    res = gql(POST, {"input": inp}).get("createPost", {})
+    if res.get("__typename") != "PostActionSuccess": raise TTError(res.get("message", "خطأ في النشر"))
+    pid = res["post"]["id"]; r = wait(pid, 300)
+    post = jread(ppath) or post
+    if r["status"] != "sent":
+        post["yt_pending"] = pid; jwrite(ppath, post)
+        raise TTError("يوتيوب ما نشر الفيديو بعد: " + ((r.get("error") or {}).get("message") or r["status"])[:150])
+    post.update(yt_post_id=pid, yt_link=r.get("externalLink")); post.pop("yt_pending", None); jwrite(ppath, post)
+    log("المكتب 3", f"انتشر باليوتيوب بوست {mode}: {r.get('externalLink') or pid}")
+    print("انتشر باليوتيوب:", r.get("externalLink") or pid)
+
 def check():
     # التحقق من حساب تيك توك وحالته
     q = f'{{ account {{ email }} channels(input:{{organizationId:"{ORG}"}}){{ id service name isDisconnected }} }}'
@@ -214,6 +238,7 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     try:
         if cmd == "publish" and len(sys.argv) >= 3: publish_tt(sys.argv[2])
+        elif cmd == "publish_yt" and len(sys.argv) >= 3: publish_yt(sys.argv[2])
         elif cmd == "check": check()
         elif cmd == "queue":
             try: print("بالانتظار:", len(run_queue()))

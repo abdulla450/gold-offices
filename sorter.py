@@ -13,7 +13,7 @@ LEDGER = OFF3 / "سجل الفرز.json"
 CAT_AR = dict(news="📰 أخبار", edu="🎓 تعليم", ad="📣 إعلان")
 FMT_AR = dict(video="🎬 فيديو", reel="🎞 ريلز", images="🖼 صور", text="✉️ نص")
 PRI_AR = dict(urgent="🔴 عاجل", today="🟡 اليوم", wait="⚪ ينتظر")
-AD_KINDS = {"robot", "program", "appvid"}
+AD_KINDS = {"robot", "program", "appvid", "appreel"}
 GOLD = r"ذهب|الذهب|gold|XAU|الدولار|الفائدة|الفيدرالي|التضخم|السندات|العوائد|المعادن|الفضة|الملاذ|البنوك المركزية|الوظائف|باول"
 NEWS_WINDOW, EDU_WINDOW = dt.timedelta(hours=12), dt.timedelta(days=14)
 

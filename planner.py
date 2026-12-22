@@ -26,6 +26,11 @@ def slots(d=None):
         pj = jread(OFF2 / str(d) / "شورت" / "يومي" / "post.json", {}) or {}
         out.append(dict(mode="short", name="الشورت اليومي", time=sh.get("time", "11:00"), status=pj.get("status") or "ينتظر",
                         kind="short", title=pj.get("title", "")))
+    ar = st.get("appreels") or {}
+    if ar.get("on", True):
+        pj = jread(OFF2 / str(d) / "شورت" / "برنامج" / "post.json", {}) or {}
+        out.append(dict(mode="short-برنامج", name="ريل شرح البرنامج", time=ar.get("time", "19:30"), status=pj.get("status") or "ينتظر",
+                        kind="appreel", title=pj.get("title", "")))
     return sorted(out, key=lambda x: x["time"])
 
 def balance(days=7):
