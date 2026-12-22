@@ -19,8 +19,8 @@ def py(*a):
     return f
 
 d = OFF2 / str(now().date())
-for m in ("مساء",): shutil.rmtree(d / m, ignore_errors=True)
-step("web", py("web.py")); step("office1", py("office1.py")); step("evening cards", py("office2.py", "evening"))
+for m in ("صباح", "عصر"): shutil.rmtree(d / m, ignore_errors=True)
+step("web", py("web.py")); step("office1", py("office1.py")); step("morning cards", py("office2.py", "morning")); step("afternoon plan", py("office5.py", "plan", "afternoon")); step("afternoon cards", py("office2.py", "afternoon"))
 step("brain", py("brain.py")); step("radar", py("radar.py")); step("news dry", py("tgnews.py", "dry"))
 step("plan", py("tick.py", "plan"))
 step("facebook key", lambda: bool(office3.call("GET", office3.PAGE, {"fields": "id"})))
