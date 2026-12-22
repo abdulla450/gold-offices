@@ -20,7 +20,7 @@ jobs:
     # The schedule works only after the LIVE variable is set to 1
     if: github.event_name == 'workflow_dispatch' || vars.LIVE == '1'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     env:
       MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'run' }}
       PYTHONIOENCODING: utf-8
@@ -57,7 +57,17 @@ jobs:
           TG_RELAY_KEY: ${{ secrets.TG_RELAY_KEY }}
           TG_RELAY_URL: ${{ secrets.TG_RELAY_URL }}
         run: |
-          if [ "$MODE" = run ]; then python tick.py run; else python cloudtest.py; fi
+          if [ "$MODE" != run ]; then python cloudtest.py; exit 0; fi
+          git -C data config user.name offices; git -C data config user.email offices@users.noreply.github.com
+          END=$((SECONDS + 3000))
+          while true; do
+            python tick.py run
+            W=$(GO_SOURCE=web python tick.py more | tail -1)
+            [ "${W:-0}" -gt 0 ] && [ $((SECONDS + W)) -lt $END ] && [ ! -f data/.squash ] || break
+            # a post or a strong event is close: save, wait, go again
+            (cd data && git add -A && { git diff --cached --quiet || git commit -qm "tick $(date -u +%FT%H:%M)"; } && { git push -q origin HEAD:main || { git pull -q --rebase origin main && git push -q origin HEAD:main; }; }) || true
+            echo "waiting $W s"; sleep "$W"
+          done
       - name: Save
         if: always()
         working-directory: data

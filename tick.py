@@ -72,9 +72,25 @@ def clean(state):
     if n.weekday() == 6: (ROOT / ".squash").touch()
     state["_clean"] = today
 
+def more():
+    """كم ثانية ننتظر حتى جولة ثانية بنفس التشغيل (0 = خلصنا). GitHub يتأخر أحياناً، فإذا اكو موعد نشر أو خبر قوي قريب نبقى صاحين."""
+    n = now(); t = n.timestamp(); w = []
+    for j in jobs(settings()):
+        if j[2] and j[0] not in ("track-15:00", "track-23:30"):
+            left = (slot(j, n) + dt.timedelta(days=1) - n).total_seconds()
+            md = {"stat": 5, "recap": 5, "lesson": 5, "quiz": 5, "sunind": 6, "sunpoll": 6, "promo": 6, "prep": 6}.get(j[0])
+            if left <= 40 * 60 and (md is None and (j[0] not in MODES or n.weekday() in settings()["days"]) or md == n.weekday()): w.append(left + 5)
+    try:
+        import events
+        for u, e in events.load(jread(common.COMMON / "gold_calendar.json", {}) or {"events": [], "serverTime": 0, "gmtTime": 0}):
+            if e["imp"] == 3 and (0 < u - t <= 45 * 60 or 0 <= t - u <= 30 * 60 and e.get("actual") is None and e.get("forecast") is not None): w.append(max(240, min(u - t + 200, 600)))
+    except Exception: pass
+    return int(min(w)) if w else 0
+
 def main():
     cmd = (sys.argv[1:] or ["status"])[0]
     if cmd == "run": return run()
+    if cmd == "more": return print(more())
     state = jread(STATE, {}) or {}; n = now(); js = jobs(settings())
     if cmd == "plan":
         d = [j for j in js if due(j, state, n, not state)]
