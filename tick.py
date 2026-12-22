@@ -8,7 +8,7 @@ from common import CODE, MODES, OFF2, ROOT, jread, jwrite, log, now, settings
 STATE = ROOT / "cloud" / "آخر تشغيل.json"
 MEDIA = {".png", ".jpg", ".jpeg", ".mp4", ".mov", ".webm"}
 KEEP_DAYS, BUDGET = 7, 40 * 60
-HEAVY = {"run_all.py", "shortd.py", "office6.py", "tt.py", "owner.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
+HEAVY = {"run_all.py", "shortd.py", "office6.py", "tt.py", "owner.py", "edu.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
 
 def jobs(st):
     """[(الاسم، الأمر، الوقت أو None، كل كم دقيقة، الإزاحة، المهلة بالثواني)] بترتيب التشغيل."""
@@ -21,6 +21,8 @@ def jobs(st):
     if st["products"]["on"]: daily.append(("products", ["office6.py", "auto"], st["products"]["time"], 0, 0, 1500))
     sh = st.get("short") or dict(on=True, time="11:00")
     if sh["on"]: daily.append(("short", ["shortd.py", "run"], sh["time"], 0, 0, 1500))
+    e3 = st["edu3"]
+    if e3["on"]: daily += [(f"edu-{h:02}", ["edu.py"], f"{h:02}:00", 0, 0, 900) for h in range(0, 24, int(e3["every"]))]      # بعد الثابت بنفس الوقت
     last = []
     if st.get("share_tiktok", True) or st.get("share_instagram", True): last.append(("tt", ["tt.py", "queue"], None, 120, 20, 900))
     last += [("radar", ["radar.py"], None, 30, 10, 660), ("brain", ["brain.py"], None, 30, 15, 300), ("health", ["health.py"], None, 60, 25, 300)]

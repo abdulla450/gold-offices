@@ -120,6 +120,7 @@ def publish(mode):
                 share(mode, pj, ig=False); pj = jread(f, {}) or {}
                 if pj.get("tg_message_id"):
                     log("المكتب 3", f"بوست {mode}: فيسبوك عطلان، انتشر بالباقي")
+                    sorter.record(mode, pj, "منشور", "بدون فيسبوك", f.parent)      # حتى ما يتكرر
                     if pj.get("kind") == "appvid" and pj.get("part"):
                         import extra; extra.mark_part(pj["part"])
         raise
@@ -464,7 +465,7 @@ def publish_tg(mode):
     if link and link not in caption:
         caption += "\n\n🔗 " + link
         
-    quiet = {"disable_notification": "true"} if mode.startswith("tg-") and not 8 <= now().hour < 23 else {}      # أخبار الليل بدون صوت
+    quiet = {"disable_notification": "true"} if mode.startswith(("tg-", "extra-")) and not 8 <= now().hour < 23 else {}      # بوستات الليل بدون صوت
     images = post.get("images", [])[:10]; short = tg_len(caption) <= 1024      # حد تلكرام للكتابة تحت الصورة
     def done(r):      # نحفظ الرقم بعد أول إرسال مباشرة، حتى الإعادة ما تكرر الصور
         mid = (r[0] if isinstance(r, list) else r)["message_id"]

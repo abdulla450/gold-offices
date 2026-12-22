@@ -28,6 +28,7 @@ def econ():
     if not n: raise RuntimeError("مصدر نتائج الأحداث ما يجاوب من السحابة")
     return n
 step("econ results", econ); step("events dry", py("events.py", "dry"))
+step("edu tip dry", py("edu.py", "dry", "/tmp/edu", "1"))
 step("plan", py("tick.py", "plan"))
 step("facebook key", lambda: bool(office3.call("GET", office3.PAGE, {"fields": "id"})))
 step("telegram", lambda: bool(office3.tg_call("getMe")))
