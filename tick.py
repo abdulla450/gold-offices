@@ -6,6 +6,7 @@ import common
 from common import CODE, MODES, OFF2, ROOT, jread, jwrite, log, now, settings
 
 STATE = ROOT / "cloud" / "آخر تشغيل.json"
+NOW = ROOT / "cloud" / "انشر هسه.json"
 MEDIA = {".png", ".jpg", ".jpeg", ".mp4", ".mov", ".webm"}
 KEEP_DAYS, BUDGET = 7, 40 * 60
 HEAVY = {"run_all.py", "shortd.py", "office6.py", "tt.py", "owner.py", "edu.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
@@ -45,6 +46,7 @@ def due(job, state, n, fresh):
 def run():
     t0 = time.time(); st = settings(); state = jread(STATE, {}) or {}; fresh = not state; ran = []
     env = {**os.environ, "PYTHONIOENCODING": "utf-8", "GO_SOURCE": "web"}
+    asked(env)
     for job in jobs(st):
         n = now(); name, cmd, *_, limit = job
         if not due(job, state, n, fresh):
@@ -62,6 +64,15 @@ def run():
     try: subprocess.run([sys.executable, "watch.py"], cwd=CODE, env=env, capture_output=True, timeout=90)      # تطبيق المتابعة
     except Exception as e: log("السحابة", f"تطبيق المتابعة ما تحدث: {type(e).__name__}")
     print("ran:", ", ".join(ran) or "-")
+
+def asked(env):
+    """بوستات طلب المستخدم نشرها هسه: قائمة أوضاع بملف NOW. كل واحد ينشال من القائمة قبل النشر حتى ما ينتشر مرتين."""
+    while q := (jread(NOW, []) or []):
+        jwrite(NOW, q[1:])
+        try:
+            r = subprocess.run([sys.executable, "office3.py", "publish", q[0]], cwd=CODE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1500)
+            log("السحابة", f"طلب نشر {q[0]}: " + ("تم" if not r.returncode else "فشل: " + (r.stderr or r.stdout or "").strip()[-200:]))
+        except subprocess.TimeoutExpired: log("السحابة", f"طلب نشر {q[0]}: طوّل أكثر من 25 دقيقة")
 
 def clean(state):
     """مرة باليوم بعد 4 الفجر: صور وفيديوات البوستات الأقدم من 7 أيام تنمسح (الـ json يبقى). الأحد نصغّر تاريخ المستودع."""
