@@ -28,7 +28,23 @@ TOKEN, PAGE = secret("FB_PAGE_TOKEN"), secret("FB_PAGE_ID")
 class FBError(Exception):
     pass
 
+FB_STATE = OFF3 / "حالة فيسبوك.json"
+def fb_down():
+    """المفتاح انرفض بآخر 3 ساعات: ما نلح على ميتا، ونجرب مرة كل 3 ساعات بس."""
+    x = jread(FB_STATE, {}) or {}
+    try: return not x.get("ok", True) and (now() - __import__("datetime").datetime.fromisoformat(x["at"])).total_seconds() < 3 * 3600
+    except Exception: return False
+
 def call(method, path, params=None, files=None):
+    if fb_down(): raise FBError("190: مفتاح الصفحة موقوف من ميتا، نجرب مرة كل 3 ساعات")
+    try: r = _call(method, path, params, files)
+    except FBError as e:
+        if str(e).startswith("190:"): jwrite(FB_STATE, dict(ok=False, at=now().isoformat(), why=str(e)[:200]))
+        raise
+    if not (jread(FB_STATE, {}) or {}).get("ok", True): jwrite(FB_STATE, dict(ok=True, at=now().isoformat()))
+    return r
+
+def _call(method, path, params=None, files=None):
     params = dict(params or {}); params["access_token"] = TOKEN
     url = f"{API}/{path}"
     if method == "GET":
