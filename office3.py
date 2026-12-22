@@ -5,7 +5,7 @@
 import os, re, sys, json, subprocess, urllib.request, urllib.parse, urllib.error, uuid, mimetypes
 import datetime as dt, time
 from pathlib import Path
-from common import ROOT, MODES, LABELS, OFF2, OFF3, now, jread, jwrite, log, settings, follow, FOLLOW, SHARE, route
+from common import ROOT, MODES, LABELS, OFF2, OFF3, now, jread, jwrite, log, settings, follow, FOLLOW, SHARE, CHANNEL, NEWS_CHANNEL, route
 
 API = "https://graph.facebook.com/v27.0"
 
@@ -425,6 +425,7 @@ def publish_tg(mode):
     channel = route(mode, post)["telegram"]          # الأخبار لقناة الأخبار، والتعليم والإعلانات للقناة التعليمية
     
     caption = follow(post.get("caption", "")).replace(FOLLOW, SHARE)
+    if route(mode, post)["cat"] == "news": caption = caption.replace(CHANNEL, NEWS_CHANNEL)      # بقناة الأخبار نشارك رابطها هي
     link = post.get("link")
     if link and link not in caption:
         caption += "\n\n🔗 " + link

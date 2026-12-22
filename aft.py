@@ -11,7 +11,7 @@ from mid import UP, DN, GOLD
 e = html.escape
 SELLER = "https://www.mql5.com/en/users/abdmoh94m/seller"
 import common
-KIT = pathlib.Path(common.P("MQL5_KIT", r"C:\Users\user\alatabi1\Desktop\mql5 market app"))
+KIT = pathlib.Path(common.P("MQL5_KIT", r"C:\Users\user\alatabi1\Desktop\كل مشاريعي\mql5 market app"))
 OZ = 31.1035                      # غرام بالأونصة التروي
 KARATS = ((24, .999), (22, .916), (21, .875), (18, .750))
 

@@ -37,11 +37,15 @@ def find_move(feed, thr):
     if best is None or len(recent) < 40 or abs(best["pct"]) < thr: return None
     return dict(best, price=price, t=t)
 
+def said(done, t, pre=False):
+    """نفس موعد الخبر انتشر من قبل، حتى لو رقم الحدث تغيّر (مصدر التقويم يتبدل)."""
+    return any(k.endswith(f"-{t}") and k.startswith("pre-") == pre for k in done)
+
 def find_econ(cal, feed, done):
     off = cal["serverTime"] - cal["gmtTime"]; g = {}
     for e in cal["events"]:
         t = e["t"] - off; age = (feed["gmtTime"] - t) / 60
-        if e["imp"] == 3 and e.get("actual") is not None and 10 <= age <= 45 and f"{e['id']}-{e['t']}" not in done \
+        if e["imp"] == 3 and e.get("actual") is not None and (3 if ON_WEB else 10) <= age <= (90 if ON_WEB else 45) and not said(done, e['t']) and f"{e['id']}-{e['t']}" not in done \
            and e["name"] != "CPI" and not any(s in e["name"] for s in SKIP): g.setdefault(t, []).append(e)
     if not g: return None
     t = max(g); before = [b for b in bars(feed, "M1") if b[0] < t]
@@ -202,7 +206,7 @@ def find_pre(cal, feed, done):
     off = cal["serverTime"] - cal["gmtTime"]; g = {}
     for e in cal["events"]:
         t = e["t"] - off; left = (t - feed["gmtTime"]) / 60
-        if e["imp"] == 3 and 25 <= left <= 35 and f"pre-{e['id']}-{e['t']}" not in done and e["name"] != "CPI" and not any(s in e["name"] for s in SKIP):
+        if e["imp"] == 3 and (8 if ON_WEB else 25) <= left <= (45 if ON_WEB else 35) and not said(done, e['t'], True) and f"pre-{e['id']}-{e['t']}" not in done and e["name"] != "CPI" and not any(s in e["name"] for s in SKIP):
             g.setdefault(t, []).append(e)
     if not g: return None
     t = min(g); ev = [e for e in g[t] if e.get("forecast") is not None or e.get("prev") is not None] or g[t]
@@ -273,7 +277,6 @@ def main():
     if ON_WEB and r[0] == "move":
         import web
         if not web.confirm(x_price(r)): return
-    if ON_WEB and r[0] in ("econ", "pre"): return
     kind, x = r; d = now(); key = f"{d:%H%M}-{kind}"
     if kind == "move": S["last"] = dict(t=feed["gmtTime"], price=x["price"])
     en = lambda: "، ".join(__import__('office2').ev_name(e["name"]) for e in x["events"][:2])

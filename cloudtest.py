@@ -22,6 +22,12 @@ d = OFF2 / str(now().date())
 for m in ("صباح", "عصر"): shutil.rmtree(d / m, ignore_errors=True)
 step("web", py("web.py")); step("office1", py("office1.py")); step("morning cards", py("office2.py", "morning")); step("afternoon plan", py("office5.py", "plan", "afternoon")); step("afternoon cards", py("office2.py", "afternoon"))
 step("brain", py("brain.py")); step("radar", py("radar.py")); step("news dry", py("tgnews.py", "dry"))
+def econ():
+    import econ_web, datetime as dt
+    n = sum(len(econ_web.fetch(str(now().date() - dt.timedelta(days=i)))) for i in range(1, 6))
+    if not n: raise RuntimeError("مصدر نتائج الأحداث ما يجاوب من السحابة")
+    return n
+step("econ results", econ); step("events dry", py("events.py", "dry"))
 step("plan", py("tick.py", "plan"))
 step("facebook key", lambda: bool(office3.call("GET", office3.PAGE, {"fields": "id"})))
 step("telegram", lambda: bool(office3.tg_call("getMe")))

@@ -16,7 +16,7 @@ EV_AR = {
     "Michigan Inflation Expectations": "توقعات التضخم (ميشيغان)", "Nonfarm Payrolls": "الوظائف غير الزراعية",
     "Unemployment Rate": "معدل البطالة", "CPI m/m": "التضخم الشهري CPI", "CPI y/y": "التضخم السنوي CPI",
     "Core CPI m/m": "التضخم الأساسي CPI", "Fed Interest Rate Decision": "قرار الفائدة الأمريكية",
-    "FOMC Statement": "بيان الفيدرالي", "Initial Jobless Claims": "طلبات إعانة البطالة",
+    "FOMC Statement": "بيان الفيدرالي", "Initial Jobless Claims": "طلبات إعانة البطالة", "Continuing Jobless Claims": "طلبات الإعانة المستمرة",
     "Retail Sales m/m": "مبيعات التجزئة", "GDP q/q": "الناتج المحلي GDP", "PPI m/m": "أسعار المنتجين PPI",
     "Core PCE Price Index m/m": "مؤشر PCE الأساسي", "ISM Manufacturing PMI": "PMI الصناعي ISM",
     "ISM Services PMI": "PMI الخدمات ISM", "Import Price Index m/m": "أسعار الواردات",

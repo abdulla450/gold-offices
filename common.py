@@ -6,7 +6,7 @@ CODE = pathlib.Path(__file__).resolve().parent
 # بحاسبة ثانية: paths.json يم الكود يغير المسارات (يكتبه سكربت النقل). بهاي الحاسبة ما موجود فتبقى نفسها.
 PATHS = json.loads((CODE / "paths.json").read_text(encoding="utf-8")) if (CODE / "paths.json").exists() else {}
 def P(key, default): return PATHS.get(key, default)
-ROOT = pathlib.Path(P("ROOT", r"C:\Users\user\alatabi1\Desktop\مكاتب الذهب"))
+ROOT = pathlib.Path(P("ROOT", r"C:\Users\user\alatabi1\Desktop\كل مشاريعي\مكاتب الذهب"))
 def cloud_live():
     """النشر صار بالسحابة: هاي الحاسبة احتياط وما تنشر، حتى ما ينتشر البوست مرتين (الرجوع: cloud/back_to_pc.ps1)."""
     return (CODE.parent / "cloud" / "LIVE").exists()
@@ -106,13 +106,15 @@ def busy():
     return BUSY.exists() and time.time() - BUSY.stat().st_mtime < 600
 
 # ------------------------------------------------------------------ الفرز: أخبار لو تعليم (الإعلانات ويه التعليم)
-NEWS_MODES = {"morning", "evening", "recap", "stat", "sunpoll", "prep"}
-NEWS_KINDS = {"news", "pulse", "poll"}
+EDU_MODES = {"lesson", "quiz", "sunind", "promo"}                                       # بوستات العطلة التعليمية
+EDU_KINDS = {"video", "appvid", "topic", "indicator", "robot", "program"}
+NEWS_CHANNEL = "https://t.me/GoldApro_news"
 
 def category(mode, post=None):
-    """news = قناة الأخبار، edu = القناة التعليمية (تعليم وإعلانات)."""
-    if mode.startswith(("alert-", "tg-")) or mode in NEWS_MODES: return "news"
-    return "news" if (post or {}).get("kind") in NEWS_KINDS else "edu"
+    """edu = القناة التعليمية، news = قناة الأخبار. أي شي مو معروف إنه تعليم يروح للأخبار، حتى ما يوصل خبر للقناة التعليمية."""
+    if mode.startswith(("alert-", "tg-")): return "news"
+    if mode in EDU_MODES or mode.startswith(("short-", "product-", "own-")): return "edu"
+    return "edu" if (post or {}).get("kind") in EDU_KINDS else "news"
 
 def route(mode, post=None):
     c = category(mode, post); r = dict(DEFAULTS["routes"][c]); r.update((settings().get("routes") or {}).get(c) or {})

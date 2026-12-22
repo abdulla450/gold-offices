@@ -3,7 +3,7 @@
 - الشموع الناقصة: عقود الذهب الآجلة (Yahoo، متأخرة حوالي 10 دقايق) معدلة على سعر وسيطك بالفرق الحقيقي بيناتهم.
 - السعر الفوري هسه: gold-api.com.
 يكتب نفس ملفات MT5 بمجلد خاص، وباقي المكاتب تشتغل عليه بدون أي تغيير. ما يكتب رقم الحساب أبداً."""
-import json, os, time, calendar, statistics, urllib.request, urllib.parse, datetime as dt
+import json, os, time, zlib, calendar, statistics, urllib.request, urllib.parse, datetime as dt
 from common import MT5, WEB, jread, log
 
 STEP = dict(M1=60, M5=300, M15=900, M30=1800, H1=3600, H4=14400, D1=86400)
@@ -97,6 +97,13 @@ def num(s):
     except ValueError: return None
 
 def events(t0):
+    """التقويم ويه نتائج الأحداث اللي طلعت (من النت)."""
+    ev = calendar_events(t0)
+    try:
+        import econ_web; return econ_web.fill(ev, t0, srv(t0) - t0)
+    except Exception: return ev
+
+def calendar_events(t0):
     """آخر تقويم محفوظ من MT5 إذا يغطي 36 ساعة جاية، وإلا تقويم ForexFactory (بدون نتائج)."""
     c = jread(MT5 / "gold_calendar.json", {}) or {}
     if c.get("events") and max(e["t"] for e in c["events"]) > srv(t0) + 36 * 3600: return c["events"]
@@ -106,7 +113,7 @@ def events(t0):
     for e in src:
         if e["country"] == "USD" and e["impact"] in ("High", "Medium"):
             f = e["forecast"] or e["previous"]; t = dt.datetime.fromisoformat(e["date"]).timestamp()
-            out.append(dict(id=abs(hash(e["title"] + e["date"])) % 10**8, name=FF.get(e["title"], e["title"]), imp=3 if e["impact"] == "High" else 2, t=int(srv(t)), actual=None,
+            out.append(dict(id=zlib.crc32((e["title"] + e["date"]).encode()) % 10**8, name=FF.get(e["title"], e["title"]), imp=3 if e["impact"] == "High" else 2, t=int(srv(t)), actual=None,
                             forecast=num(e["forecast"]), prev=num(e["previous"]), impact=0, unit=1 if "%" in f else 0, mult={"K": 1, "M": 2, "B": 3}.get(f[-1:], 0), digits=1))
     return out
 
