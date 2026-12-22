@@ -29,9 +29,12 @@ class FBError(Exception):
     pass
 
 FB_STATE = OFF3 / "حالة فيسبوك.json"
+def key_tag(): return __import__("hashlib").sha256(TOKEN.encode()).hexdigest()[:10] if TOKEN else ""      # بصمة حتى نعرف إن المفتاح تبدل
+
 def fb_down():
     """المفتاح انرفض بآخر 3 ساعات: ما نلح على ميتا، ونجرب مرة كل 3 ساعات بس."""
     x = jread(FB_STATE, {}) or {}
+    if x.get("key", key_tag()) != key_tag(): return False      # مفتاح جديد: نجربه فوراً
     try: return not x.get("ok", True) and (now() - __import__("datetime").datetime.fromisoformat(x["at"])).total_seconds() < 3 * 3600
     except Exception: return False
 
@@ -46,7 +49,7 @@ def call(method, path, params=None, files=None):
     if fb_down(): raise FBError("190: مفتاح الصفحة موقوف من ميتا، نجرب مرة كل 3 ساعات")
     try: r = _call(method, path, params, files)
     except FBError as e:
-        if str(e).startswith("190:"): jwrite(FB_STATE, dict(ok=False, at=now().isoformat(), why=str(e)[:200]))
+        if str(e).startswith("190:"): jwrite(FB_STATE, dict(ok=False, at=now().isoformat(), why=str(e)[:200], key=key_tag()))
         raise
     if not (jread(FB_STATE, {}) or {}).get("ok", True): jwrite(FB_STATE, dict(ok=True, at=now().isoformat()))
     return r
