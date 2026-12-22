@@ -57,6 +57,8 @@ def run():
         ran.append(name)
     clean(state); jwrite(STATE, state)
     if set(ran) - {"web", "owner", "alerts", "events"}: log("السحابة", "شغلت: " + "، ".join(ran))      # الروتيني كل 5 دقايق ما نكتبه حتى ما يكبر السجل
+    try: subprocess.run([sys.executable, "watch.py"], cwd=CODE, env=env, capture_output=True, timeout=90)      # تطبيق المتابعة
+    except Exception as e: log("السحابة", f"تطبيق المتابعة ما تحدث: {type(e).__name__}")
     print("ran:", ", ".join(ran) or "-")
 
 def clean(state):
