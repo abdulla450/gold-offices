@@ -63,7 +63,7 @@ def age(at):
 def build():
     H = jread(OFF3 / "صحة النظام.json", {}) or {}; B = jread(OFF1 / "العقل" / "العقل.json", {}) or {}; R = jread(OFF1 / "الرادار" / "الرادار.json", {}) or {}
     F = jread(COMMON / "gold_feed.json", {}) or {}; st = settings(); P = posts(); td = str(now().date()); T = [p for p in P if p["date"] == td]; up = upcoming()
-    try: office3.call("GET", office3.PAGE, {"fields": "id"}); fb = True
+    try: office3.call("GET", office3.PAGE, {"fields": "id"}); fb = office3.page_ok()
     except Exception: fb = False
     prob = [] if fb else [dict(level="bad", title="فيسبوك وإنستغرام واكفين", text="مفتاح الصفحة ما يشتغل ويحتاج تجديد. التلكرام والتيك توك مستمرين.")]
     prob += [dict(level=c["level"], title=c["name"], text=c["text"]) for c in H.get("checks", []) if c["level"] != "ok" and not (c["name"] == "النشر اليوم" and not any(p["state"] in ("bad", "part") for p in T))]

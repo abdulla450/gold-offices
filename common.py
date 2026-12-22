@@ -67,6 +67,7 @@ DEFAULTS = dict(
     short=dict(on=True, time="11:00"),                  # الشورت اليومي: مقطع 30-45 ثانية من حلقات القناة (shortd.py)      # المكتب السادس: منتج واحد كل يوم من الموافق عليهم، باستمرار
     alerts=dict(on=True, move=True, econ=True, pre=True, news=True, news_style=0, level="mid", max=4, news_max=6),   # التنبيهات العاجلة
     tg_news=dict(on=True, every=30),      # خبر ذهب كل نص ساعة على التلكرام فقط
+    fb_page_ok="1540014652538284", # الصفحة الموافق عليها للنشر. مفتاح صفحة ثانية = قراءة بس لحد ما يتغير هذا الرقم
     share_tiktok=True,             # نفس البوست ينزل بالتيك توك (عن طريق Buffer)
     share_instagram=True,          # كل بوست بالصفحة ينزل نفسه بإنستغرام
     share_telegram=True,           # كل بوست بالصفحة ينزل نفسه بالتلكرام

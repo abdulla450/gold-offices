@@ -92,6 +92,15 @@ def text(caption, limit=4000):
     if idx != -1: sub = sub[:idx]
     return sub.strip()
 
+def jpg(path, i):
+    # التيك توك ما يقبل PNG
+    import subprocess, tempfile
+    from pathlib import Path
+    out = Path(tempfile.mkdtemp()) / f"slide-{i}.jpg"
+    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-frames:v", "1", "-q:v", "2", str(out)], capture_output=True, text=True)
+    if r.returncode or not out.exists(): raise TTError("ما كدرت أحول الصورة: " + (r.stderr or "")[-120:])
+    return out
+
 def upload_file(path):
     # رفع ملف من الحاسبة (tus بطلب واحد)
     import base64
@@ -139,8 +148,10 @@ def publish_tt(mode, d=None):
     if not post.get("images"): return
     r = dict(status="error", error=None)
     if not post.get("tt_video"):
-        urls = image_urls(post, folder)
-        pid = create(post, [{"image": {"id": upload(u, f"{mode}-{i}.jpg")}} for i, u in enumerate(urls, 1)])
+        if post.get("fb_photo_ids") and office3.ours(post.get("fb_post_id")):
+            ids = [upload(u, f"{mode}-{i}.jpg") for i, u in enumerate(image_urls(post, folder), 1)]
+        else: ids = [upload_file(jpg(folder / n, i)) for i, n in enumerate(post["images"][:35], 1)]      # فيسبوك واكف: نرفع الصور نفسها
+        pid = create(post, [{"image": {"id": x}} for x in ids])
         r = wait(pid)
     if r["status"] != "sent":
         why = (r.get("error") or {}).get("message", "") or r["status"]

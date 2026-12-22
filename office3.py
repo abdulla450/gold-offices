@@ -35,7 +35,14 @@ def fb_down():
     try: return not x.get("ok", True) and (now() - __import__("datetime").datetime.fromisoformat(x["at"])).total_seconds() < 3 * 3600
     except Exception: return False
 
+def page_ok():
+    """المفتاح الحالي لنفس الصفحة الموافق عليها بالإعدادات (fb_page_ok)."""
+    return bool(PAGE) and str(PAGE) == str(settings().get("fb_page_ok"))
+
+def ours(pid): return str(pid or "").startswith(f"{PAGE}_")      # بوست من الصفحة الحالية، مو من صفحة قديمة
+
 def call(method, path, params=None, files=None):
+    if method != "GET" and not page_ok(): raise FBError("النشر مقفول: مفتاح صفحة جديدة وبعدها ما انفحصت (fb_page_ok)")
     if fb_down(): raise FBError("190: مفتاح الصفحة موقوف من ميتا، نجرب مرة كل 3 ساعات")
     try: r = _call(method, path, params, files)
     except FBError as e:
@@ -263,7 +270,7 @@ def publish_ig(mode, d=None):
         if not up.get("success"): raise FBError(f"رفع الفيديو لإنستغرام فشل: {up}")
         ig_wait(cid, tries=90, what="الفيديو")
         return ig_done(mode, folder, post, call("POST", f"{ig}/media_publish", {"creation_id": cid})["id"])
-    pids = post.get("fb_photo_ids") or [call("POST", f"{PAGE}/photos", {"published": "false"},
+    pids = (post.get("fb_photo_ids") if ours(post.get("fb_post_id")) else None) or [call("POST", f"{PAGE}/photos", {"published": "false"},
                                               files={"source": folder / n})["id"] for n in post["images"]]
     urls = []
     for pid in pids:   # رابط الصورة العام على سيرفرات فيسبوك، إنستغرام يسحبها منه
@@ -308,6 +315,7 @@ def ig_later(mode, d, why):
 def ig_queue():
     """يكمل بوستات إنستغرام اللي وكفت بسبب الحد، الأقدم أول، ويوكف عند أول حد."""
     Q, keep = jread(IG_WAIT, []) or [], []
+    if fb_down() or not page_ok(): return len(Q)      # المفتاح واكف: ينتظرون بدون ما تنحسب محاولة
     for i, q in enumerate(Q):
         d = dt.date.fromisoformat(q["date"])
         try:
@@ -537,7 +545,11 @@ def track():
     seen = set(jread(OFF3 / "تعليقات مقروءة.json", []))
     cutoff = str(now().date() - dt.timedelta(days=14))
     rows, new_comments = [], []
+    last = {x["id"]: x for x in (jread(OFF3 / "آخر متابعة.json", {}) or {}).get("posts", [])}
     for p in [x for x in reg if x["date"] >= cutoff]:
+        if not ours(p["id"]):      # بوست الصفحة القديمة: نخلي آخر أرقامه ولا نعتبره ممسوح
+            if p["id"] in last: rows.append(last[p["id"]])
+            continue
         try:
             f = call("GET", p["id"], {"fields": "reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares,permalink_url"})
         except FBError as e:
