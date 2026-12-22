@@ -34,7 +34,7 @@ def key_tag(): return __import__("hashlib").sha256(TOKEN.encode()).hexdigest()[:
 def fb_down():
     """المفتاح انرفض بآخر 3 ساعات: ما نلح على ميتا، ونجرب مرة كل 3 ساعات بس."""
     x = jread(FB_STATE, {}) or {}
-    if x.get("key", key_tag()) != key_tag(): return False      # مفتاح جديد: نجربه فوراً
+    if x.get("key", "") != key_tag(): return False      # مفتاح جديد: نجربه فوراً
     try: return not x.get("ok", True) and (now() - __import__("datetime").datetime.fromisoformat(x["at"])).total_seconds() < 3 * 3600
     except Exception: return False
 
