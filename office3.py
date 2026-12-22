@@ -72,6 +72,8 @@ def vfile(post):
 
 def publish(mode):
     """النشر الكامل. البوست الملغي من اللوحة ما ينتشر؛ وإذا فشل النشر بفيسبوك ينكتب «فشل النشر» والسبب حتى يبين باللوحة ويه زر الإلغاء."""
+    import common
+    if common.cloud_live(): raise SystemExit("النشر هسه بالسحابة، والحاسبة احتياط. حتى ما ينتشر البوست مرتين ما ننشر من هنا")
     f = post_dir(mode, now().date()) / "post.json"; pj = jread(f, {}) or {}
     if pj.get("cancelled"):
         log("المكتب 3", f"بوست {mode} ملغي من اللوحة، ما انتشر"); raise SystemExit("البوست ملغي من اللوحة")

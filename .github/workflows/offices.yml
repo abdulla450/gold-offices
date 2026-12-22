@@ -11,6 +11,7 @@ on:
         default: test
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: offices
   cancel-in-progress: false
@@ -72,3 +73,10 @@ jobs:
           git commit -qm "tick $(date -u +%FT%H:%M)"
           for i in 1 2 3; do git push -q origin HEAD:main && exit 0; git pull -q --rebase origin main; sleep 5; done
           exit 1
+      - name: Keep the schedule alive
+        # GitHub turns schedules off after 60 quiet days
+        if: always() && env.MODE == 'run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%u%H)" = 702 ]; then gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/offices.yml/enable"; fi

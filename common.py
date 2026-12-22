@@ -7,6 +7,9 @@ CODE = pathlib.Path(__file__).resolve().parent
 PATHS = json.loads((CODE / "paths.json").read_text(encoding="utf-8")) if (CODE / "paths.json").exists() else {}
 def P(key, default): return PATHS.get(key, default)
 ROOT = pathlib.Path(P("ROOT", r"C:\Users\user\alatabi1\Desktop\مكاتب الذهب"))
+def cloud_live():
+    """النشر صار بالسحابة: هاي الحاسبة احتياط وما تنشر، حتى ما ينتشر البوست مرتين (الرجوع: cloud/back_to_pc.ps1)."""
+    return (CODE.parent / "cloud" / "LIVE").exists()
 OFF1 = ROOT / "1 - البحث والتحليل"
 OFF2 = ROOT / "2 - البوستات"
 OFF3 = ROOT / "3 - النشر والمتابعة"

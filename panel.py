@@ -30,6 +30,8 @@ def tasks():
 
 def apply_schedule(st):
     """يطبق الأوقات على مهام ويندوز."""
+    import common
+    if common.cloud_live(): return 0, "ok"      # النشر بالسحابة: ما نرجع نشغل مهام الحاسبة
     q = lambda s: s.replace("'", "''")
     lines = ["$ErrorActionPreference='Stop'",
              "$set=try{(Get-ScheduledTask -TaskName 'Gold Offices - Morning Post' -ErrorAction Stop).Settings}catch{New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)}",
