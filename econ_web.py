@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """جلب نتائج الأحداث الاقتصادية الفعلية من تقويم ناسداك ومطابقتها مع التقويم."""
-import json, re, urllib.request, urllib.parse, datetime as dt
+import json, os, re, sys, urllib.request, datetime as dt
 
 def parse(s):
     if s is None: return None
@@ -25,17 +25,17 @@ def parse(s):
         return None
 
 def fetch(day):
-    try:
-        d_dt = dt.date.fromisoformat(day)
-        api_date = (d_dt + dt.timedelta(days=1)).isoformat()
-        url = f"https://api.nasdaq.com/api/calendar/economicevents?date={api_date}"
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
-        data = json.loads(urllib.request.urlopen(req, timeout=15).read())
-        rows = data.get("data", {}).get("rows")
-        if not rows: return []
-        return [r for r in rows if r.get("country") == "United States"]
-    except Exception:
-        return []
+    """أسطر أمريكا ليوم نيويورك. المصدر ياخذ تاريخ اليوم اللي بعده. من السحابة نمر بالجسر لأن المصدر يحظر سيرفراتها."""
+    q = "economicevents?date=" + str(dt.date.fromisoformat(day) + dt.timedelta(days=1))
+    T = [("https://api.nasdaq.com/api/calendar/" + q, {})]
+    url, key = os.environ.get("TG_RELAY_URL"), os.environ.get("TG_RELAY_KEY")
+    if url and key: T.insert(0 if sys.platform != "win32" else 1, (url.rstrip("/") + "/econ?date=" + q[-10:], {"x-relay-key": key}))
+    for u, h in T:
+        try:
+            d = json.loads(urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json", **h}), timeout=15).read())
+            return [r for r in (d.get("data") or {}).get("rows") or [] if r.get("country") == "United States"]
+        except Exception: continue
+    return []
 
 DROP = {"m", "q", "y", "s", "index", "change", "the", "of", "us", "final", "prelim", "fed", "weekly"}
 

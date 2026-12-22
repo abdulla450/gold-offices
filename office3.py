@@ -93,6 +93,12 @@ def publish(mode):
         if pj and not pj.get("fb_post_id"):
             pj.update(status="فشل النشر", error=str(e)[:300], failed_at=now().strftime("%Y-%m-%d %H:%M")); jwrite(f, pj)
             sorter.record(mode, pj, "فشل النشر", str(e)[:120], f.parent)
+            if pj.get("caption"):      # عطل فيسبوك ما يوقف التلكرام والتيك توك
+                share(mode, pj, ig=False); pj = jread(f, {}) or {}
+                if pj.get("tg_message_id"):
+                    log("المكتب 3", f"بوست {mode}: فيسبوك عطلان، انتشر بالباقي")
+                    if pj.get("kind") == "appvid" and pj.get("part"):
+                        import extra; extra.mark_part(pj["part"])
         raise
 
 def cancel(mode):
@@ -140,8 +146,12 @@ def _publish(mode):
     if post.get("kind") == "appvid" and post.get("part"):      # جزء فيديو الشرح ينحسب منتشر هسه بس
         import extra; extra.mark_part(post["part"])
     print("انتشر:", r["id"])
+    share(mode, post)
+
+def share(mode, post, ig=True):
+    """باقي المنصات بعد فيسبوك. ig=False إذا مفتاح ميتا عطلان (إنستغرام بنفس المفتاح)."""
     R = route(mode, post)      # أخبار لو تعليم: كل واحد بقناته ومفاتيحه
-    if settings().get("share_instagram", True) and R["instagram"] and (post["images"] or vfile(post)):      # إنستغرام يحتاج صورة أو فيديو
+    if ig and settings().get("share_instagram", True) and R["instagram"] and (post["images"] or vfile(post)):      # إنستغرام يحتاج صورة أو فيديو
         try:
             publish_ig(mode)
         except (FBError, KeyError, TimeoutError) as e:
