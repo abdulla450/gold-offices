@@ -14,7 +14,7 @@ MAX = 6
 IDS = ("fb_post_id", "tg_message_id", "tt_post_id", "yt_post_id", "ig_media_id", "ig_post_id")
 
 def cfg():
-    c = {"on": True, "per_day": 2, "from": None}
+    c = {"on": True, "per_day": 2, "from": None, "repeat_days": 7}      # repeat_days: أقل مدة قبل ما ينعاد نفس الريل، 0 = بدون إعادة
     c.update(jread(CONFIG, {}) or {})
     return c
 
@@ -51,13 +51,22 @@ def left():
     norm = [p for p in rem if p["id"] not in last_list]
     skipped = [p for p in rem if p["id"] in last_list]
     skipped.sort(key=lambda p: last_list.index(p["id"]))
-    return norm + skipped
+    return norm + skipped or again(all_parts, st)
+
+def again(all_parts, st):
+    """كل الريلزات انتشرت: ترجع تنعاد من الأقدم، وأي ريل ما ينعاد قبل repeat_days يوم من آخر نشر إله."""
+    days = cfg().get("repeat_days") or 0
+    if not days:
+        return []
+    last_at = {e["id"]: e["at"] for e in st.get("log", [])}
+    old = str((now() - dt.timedelta(days=days)).date())
+    return sorted([p for p in all_parts if p.get("id") and last_at.get(p["id"], "9")[:10] <= old], key=lambda p: last_at[p["id"]])
 
 def slots():
     c = cfg()
     if not c.get("on", True):
         return []
-    if not left():
+    if not parts_list():
         return []
     per_day = min(max(1, c.get("per_day", 2)), MAX)
     return sorted(PRIORITY[:per_day])
@@ -197,7 +206,7 @@ def publish_next(force=False):
     wait_dict = st.get("wait_until", {})
     l = left()
     if not l:
-        return (False, "خلصت كل الريلزات")
+        return (False, "خلصت كل الريلزات" + ("، والإعادة تبدي بعد ما يعبر أسبوع على أول ريل" if c.get("repeat_days") else ""))
         
     chosen = None
     now_naive = now().replace(tzinfo=None)
@@ -312,14 +321,14 @@ def card():
     times_str = "، ".join(sls) if sls else "لا توجد مواعيد حالياً"
     
     l = left()
-    next_title = l[0].get("title", "") if l else "لا توجد ريلزات باقية"
+    next_title = l[0].get("title", "") if l else "ينتظر موعد الإعادة"
     
     text = (
         f"🎬 ريلزات الكولاج\n"
         f"الحالة: {state_str}\n"
         f"عدد النشر باليوم: {per_day}\n"
         f"المواعيد: {times_str}\n"
-        f"منشور: {published_count} من {total}\n"
+        f"منشور: {published_count} من {total}" + (f" (وبعدها تنعاد، كل ريل بعد {c['repeat_days']} أيام على الأقل)" if c.get("repeat_days") else "") + "\n"
         f"التالي: {next_title}\n"
         f"اكتب «ريلز 3» حتى أنشر 3 باليوم، أو اضغط زر"
     )
