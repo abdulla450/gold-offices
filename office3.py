@@ -345,7 +345,7 @@ def tg_call(method, params=None, files=None):
     headers = {}
     if RELAY and RELAY_KEY:
         url = f"{RELAY.rstrip('/')}/tg/{method}"
-        headers["x-relay-key"] = RELAY_KEY
+        headers["x-relay-key"] = RELAY_KEY; headers["x-offices"] = "2"      # الجسر يرفض النسخ القديمة (حاسبة ثانية تنشر أخبار بقناة التعليم)
         headers["User-Agent"] = "GoldOffices/1.0"
     else:
         url = f"https://api.telegram.org/bot{TG_TOKEN}/{method}"
