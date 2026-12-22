@@ -21,7 +21,7 @@ def item(p, mode, d, at):
     ch = common.route(mode, p)["telegram"].lstrip("@"); fb, tg = p.get("fb_post_id"), p.get("tg_message_id")
     links = {"fb": fb and f"https://www.facebook.com/{fb}", "ig": bool(p.get("ig_media_id")), "tg": tg and f"https://t.me/{ch}/{tg}", "tt": p.get("tt_link") or bool(p.get("tt_post_id"))}
     bad = p.get("status") in BADS; some = any(links.values())
-    return dict(at=at, date=str(d), title=title(p, mode), type=kind, state="part" if bad and some else "bad" if bad else "done" if some else "cancel" if p.get("cancelled") else "ready",
+    return dict(at=at, date=str(d), title=title(p, mode), type=kind, state="skip" if p.get("status") == "أوقفه الفرز" else "part" if bad and some else "bad" if bad else "done" if some else "cancel" if p.get("cancelled") else "ready",
                 why=(p.get("sorter_reason") or "، ".join(p.get("quality_issues") or []) or (p.get("error") or "")[:160]) if bad else "", links={k: v for k, v in links.items() if v})
 
 def posts(days=2):
@@ -66,7 +66,7 @@ def build():
     try: office3.call("GET", office3.PAGE, {"fields": "id"}); fb = True
     except Exception: fb = False
     prob = [] if fb else [dict(level="bad", title="فيسبوك وإنستغرام واكفين", text="مفتاح الصفحة ما يشتغل ويحتاج تجديد. التلكرام والتيك توك مستمرين.")]
-    prob += [dict(level=c["level"], title=c["name"], text=c["text"]) for c in H.get("checks", []) if c["level"] != "ok"]
+    prob += [dict(level=c["level"], title=c["name"], text=c["text"]) for c in H.get("checks", []) if c["level"] != "ok" and not (c["name"] == "النشر اليوم" and not any(p["state"] in ("bad", "part") for p in T))]
     prob += [dict(level="warn" if p["state"] == "part" else "bad", title=("انتشر ناقص: " if p["state"] == "part" else "ما انتشر: ") + p["title"][:70], text=p["why"]) for p in T if p["state"] in ("bad", "part")][:6]
     cnt = lambda *k: sum(p["type"] in k and p["state"] in ("done", "part") for p in T)
     Q = [x for x in jread(OFF3 / "سجل الجودة.json", []) or [] if x["date"] == td]; Z = [x for x in jread(OFF3 / "سجل الفرز.json", []) or [] if x["date"] == td]
