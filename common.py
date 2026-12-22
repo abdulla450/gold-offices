@@ -72,7 +72,7 @@ DEFAULTS = dict(
     share_telegram=True,           # كل بوست بالصفحة ينزل نفسه بالتلكرام
     telegram_channel="@goldanalyzerpro",
     routes=dict(            # مكتب نشر الأخبار ومكتب نشر التعليم: قناة تلكرام لكل واحد، ومفتاح لكل منصة
-        news=dict(telegram="@GoldApro_news", tg=True, instagram=True, tiktok=True),
+        news=dict(telegram="@GoldApro_news", tg=True, instagram=True, tiktok=False),
         edu=dict(telegram="@goldanalyzerpro", tg=True, instagram=True, tiktok=True)),
     morning_slides=[1, 2, 3, 4, 5, 6],
     hashtags="#محلل_الذهب #الذهب #تحليل_الذهب #XAUUSD #تداول_الذهب",

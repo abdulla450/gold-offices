@@ -7,7 +7,7 @@ import urllib.request
 import urllib.error
 import json
 import time
-from common import OFF3, now, jread, jwrite, log, settings
+from common import OFF3, now, jread, jwrite, log, settings, route
 import office3
 
 API = "https://api.buffer.com"
@@ -186,7 +186,7 @@ def run_queue():
     q = sorted(jread(WAIT, []) or [], key=lambda x: x["at"]); left = []
     for i, x in enumerate(q):
         d = datetime.date.fromisoformat(x["date"]); f = office3.post_dir(x["mode"], d) / "post.json"; p = jread(f, {}) or {}
-        if not p.get("fb_post_id") or p.get("cancelled") or p.get("tt_post_id"):
+        if not (p.get("fb_post_id") or p.get("tg_message_id")) or p.get("cancelled") or p.get("tt_post_id") or not route(x["mode"], p)["tiktok"]:
             continue                                   # انمسح أو انلغى أو انتشر: يطلع من الانتظار
         try:
             publish_tt(x["mode"], d); log("المكتب 3", f"التيك توك: انتشر من قائمة الانتظار بوست {x['mode']} ({x['date']})")
