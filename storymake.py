@@ -108,6 +108,8 @@ def plan(mode, post):
         
     title_raw = lines[0]
     title = clean(title_raw.split(" | ")[0])      # بعد العلامة | يجي التاريخ أو اسم السلسلة
+    for pre in ("معلومة من درس: ", "درس اليوم: ", label + ": "):      # العنوان ما يكرر الشارة اللي فوقه
+        if title.startswith(pre): title = title[len(pre):]
     if ": " in title:
         parts = title.split(": ", 1)
         if len(parts[0]) <= 8:      # «مصطلح: ...»، «خرافة: ...»
