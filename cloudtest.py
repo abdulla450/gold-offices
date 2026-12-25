@@ -35,5 +35,16 @@ step("telegram", lambda: bool(office3.tg_call("getMe")))
 step("buffer key", py("tt.py", "check"))
 step("ffmpeg reel", lambda: office3.ig_video(next(ROOT.glob("8 - */جاهزة/*/فيديو.mp4"))))
 step("chrome", lambda: subprocess.run([CHROME, "--version"], capture_output=True, text=True).stdout)
+def story_test():
+    import storymake
+    T = ROOT / "cloud" / "فحص ريل السعر"; T.mkdir(parents=True, exist_ok=True)
+    a = storymake.make("extra-1", dict(kind="tip", caption="🎓 معلومة من درس: اللوت وحجم العقد\n\n🔹 شنو هو اللوت وشنو هو حجم العقد: بالذهب بالعادة 100 أونصة\n🔹 أحجام اللوت: كامل وميني ومايكرو\n💡 حركة دولار وحدة بلوت 0.01 تساوي دولار"), T / "story_tip.jpg")
+    b = storymake.make("sunpoll", dict(kind="poll", caption="🗳 استطلاع\n\nشنو أكثر شي يضيّع فلوس المتداول؟\n\nأ) الطمع\nب) بدون وقف"), T / "story_quiz.jpg")
+    if not (a and b): raise RuntimeError("الستوري ما انرسم")
+    return a[1:], b[1:]
+def price_test():
+    import pricereel
+    return pricereel.selftest(ROOT / "cloud" / "فحص ريل السعر")
+step("story render", story_test); step("price reel", price_test)
 jwrite(ROOT / "cloud" / "نتيجة الفحص.json", out)
 print("result:", sum(x["ok"] for x in out), "/", len(out))

@@ -67,6 +67,17 @@ def src_app():
     import appreels
     return posted(appreels.folder())
 
+def src_price():
+    """ريل سعر الذهب (يجهزه pricereel.py قبل الموعد، من الاثنين للجمعة). ما ينحسب بدور 4 دروس و1 إعلان."""
+    try:
+        import pricereel, office3
+        f = pricereel.folder()
+        if now().weekday() >= 5 or not (f / "post.json").exists() or posted(f)[0]: return False, ""
+        office3.publish(pricereel.MODE)
+    except (Exception, SystemExit) as e: log("الريلين", f"ريل السعر: {str(e)[:150]}")
+    import pricereel
+    return posted(pricereel.folder())
+
 L = [("lesson", "شورت الدرس", src_short), ("lesson", "كولاج تعليمي", lambda: src_paper("lesson"))]
 P = [("promo", "ريل البرنامج", src_app), ("promo", "كولاج إعلاني", lambda: src_paper("promo"))]
 
@@ -81,6 +92,12 @@ def run(t):
     if not slot or slot.get("source", "auto") == "off": return
     if not slot.get("youtube"): os.environ["GO_NO_YT"] = "1"      # شورت واحد باليوم لليوتيوب
     st = jread(STATE, {}) or {}; kind = kind_at(st.get("n", 0))
+    if slot.get("source") == "price":      # موعد ريل السعر: إذا ما جاهز (عطلة، سعر قديم، الصوت غلط) ينزل درس بمكانه
+        ok, title = src_price()
+        if ok:
+            st["log"] = (st.get("log", []) + [dict(at=now().strftime("%Y-%m-%d %H:%M"), slot=t, kind="price", source="ريل السعر", title=title, youtube=False)])[-60:]
+            jwrite(STATE, st); log("الريلين", f"موعد {t}: ريل السعر"); print("انتشر: ريل السعر"); return
+        kind = "lesson"
     for k, name, fn in order(kind, st):
         ok, title = fn()
         if ok:
@@ -99,7 +116,8 @@ def status():
     print("الخطة:", "شغالة" if p.get("on") else "مطفية", "| انتشر لحد هسه:", c["n"])
     for at, s in sorted(out, key=lambda x: x[0]):
         if s.get("source", "auto") == "off": print(f"{at:%m-%d %H:%M} | محجوز (مو من هذا الموزع)"); continue
-        k = kind_at(c["n"]); first = order(k, c)[0]
+        if s.get("source") == "price" and at.weekday() < 5: print(f"{at:%m-%d %H:%M} | ريل سعر الذهب (وإذا ما جاهز: درس) | يوتيوب: لا"); continue
+        k = "lesson" if s.get("source") == "price" else kind_at(c["n"]); first = order(k, c)[0]
         print(f"{at:%m-%d %H:%M} | {'تعليمي' if k == 'lesson' else 'إعلاني'} | أول مصدر: {first[1]} | يوتيوب: {'إي' if s.get('youtube') else 'لا'}")
         c["n"] += 1; c[k] += 1
 

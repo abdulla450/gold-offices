@@ -120,6 +120,16 @@ def tg_only(mode, f):
     pj.update(tg_only=True, status="منشور بالتلكرام", published_at=now().strftime("%Y-%m-%d %H:%M")); pj.pop("error", None); jwrite(f, pj)
     sorter.record(mode, pj, "منشور", "تلكرام بس: باقي المنصات فيديو فقط", f.parent)
     log("المكتب 3", f"بوست {mode}: صور، انتشر بالتلكرام بس (المنصات فيديو فقط)"); print("انتشر بالتلكرام بس:", mode)
+    story_of(mode, pj, f.parent)
+
+def story_of(mode, pj, folder):
+    """بوست الصور يصير ستوري لفيسبوك وإنستغرام (إذا الستوريات شغالة). أي خطأ هنا ما يوقف النشر."""
+    try:
+        if not (settings().get("stories") or {}).get("on") or not pj.get("caption"): return
+        import storymake, stories
+        r = storymake.make(mode, pj, folder / "ستوري.jpg")
+        if r: stories.add(r[0], r[1], urgent=r[2], title=r[3], source=mode)
+    except Exception as e: log("الستوريات", f"ما سويت ستوري لبوست {mode}: {str(e)[:150]}")
 
 def publish(mode):
     """النشر الكامل. البوست الملغي من اللوحة ما ينتشر؛ وإذا فشل النشر بفيسبوك ينكتب «فشل النشر» والسبب حتى يبين باللوحة ويه زر الإلغاء."""

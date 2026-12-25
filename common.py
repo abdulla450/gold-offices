@@ -118,12 +118,13 @@ NEWS_CHANNEL = "https://t.me/GoldApro_news"
 
 def category(mode, post=None):
     """edu = القناة التعليمية، news = قناة الأخبار. أي شي مو معروف إنه تعليم يروح للأخبار، حتى ما يوصل خبر للقناة التعليمية."""
-    if mode.startswith(("alert-", "tg-")): return "news"
+    if mode.startswith(("alert-", "tg-")) or (post or {}).get("kind") == "pricereel": return "news"      # ريل سعر الذهب = خبر
     if mode in EDU_MODES or mode.startswith(("short-", "product-", "own-")): return "edu"
     return "edu" if (post or {}).get("kind") in EDU_KINDS else "news"
 
 def route(mode, post=None):
     c = category(mode, post); r = dict(DEFAULTS["routes"][c]); r.update((settings().get("routes") or {}).get(c) or {})
+    if (post or {}).get("kind") == "pricereel": r.update(instagram=True, tiktok=True)      # ريل السعر: قناة الأخبار بالتلكرام، بس ينزل بكل المنصات
     return dict(r, cat=c)
 
 def settings():
