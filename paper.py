@@ -186,7 +186,9 @@ def cleanup(rid):
             for file in f.glob(ext):
                 file.unlink(missing_ok=True)
 
-def publish_next(force=False):
+def cat(p): return p.get("cat") or "promo"      # "cat": "lesson" بملف parts.json = ريل تعليمي
+
+def publish_next(force=False, only=None):
     c = cfg()
     if not force:
         if not c.get("on", True):
@@ -204,7 +206,7 @@ def publish_next(force=False):
             
     st = state()
     wait_dict = st.get("wait_until", {})
-    l = left()
+    l = [p for p in left() if only is None or p["id"] in only]
     if not l:
         return (False, "خلصت كل الريلزات" + ("، والإعادة تبدي بعد ما يعبر أسبوع على أول ريل" if c.get("repeat_days") else ""))
         
@@ -319,6 +321,9 @@ def card():
     
     sls = slots()
     times_str = "، ".join(sls) if sls else "لا توجد مواعيد حالياً"
+    p2 = settings().get("plan2") or {}
+    if p2.get("on"):      # خطة الريلين: الكولاج ينزل ضمن موعدين مشتركين، والعدد هنا ما ينطبق هسه
+        times_str = "، ".join(s["time"] for s in p2.get("slots", []) if s.get("source", "auto") != "off") + " (خطة الريلين: موعدين لكل الريلز سوة، والعدد أعلاه موقف مؤقتاً. «ريلز هسه» يشتغل)"
     
     l = left()
     next_title = l[0].get("title", "") if l else "ينتظر موعد الإعادة"

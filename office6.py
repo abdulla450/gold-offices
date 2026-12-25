@@ -20,6 +20,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 def folder(pid): return OFF6 / "البوستات" / str(pid)
 def sha(p): return hashlib.sha1(pathlib.Path(p).read_bytes()).hexdigest()
 
+def posted(pj): return bool(pj.get("fb_post_id") or pj.get("tg_only"))      # بوست التلكرام بس (خطة الفيديو فقط) ينحسب منشور
+
 def sync():
     """ينسخ التصاميم لذاكرة المكتب. البوست المنشور ما يتغير، والتصميم الجديد يحتاج موافقة جديدة."""
     P = jread(PACK, None)
@@ -30,7 +32,7 @@ def sync():
         if not src.exists(): continue
         f.mkdir(parents=True, exist_ok=True); img = f / "صورة 1.png"
         if not img.exists() or sha(img) != sha(src): shutil.copy2(src, img)
-        if not pj.get("fb_post_id") and not pj.get("history"):
+        if not posted(pj) and not pj.get("history"):
             jwrite(f / "post.json", dict(pj, mode="product", images=[img.name], caption=p["caption"], status=pj.get("status") or "بانتظار موافقتك", kind=p["name"]))
         out.append({k: p.get(k) for k in ("order", "id", "name", "kind", "kind_ar", "style", "hook", "what", "how", "features", "who", "warning", "caption", "price", "free", "link")})
     jwrite(STORE, out); return out
@@ -75,9 +77,9 @@ def items():
     S = jread(STATE, {}) or {}; M, checked = market(); old = old_posts(); out = []
     for p in jread(STORE, []) or []:
         f = folder(p["id"]); pj = jread(f / "post.json", {}) or {}
-        times = len(pj.get("history", [])) + bool(pj.get("fb_post_id"))
+        times = len(pj.get("history", [])) + posted(pj)
         out.append(dict(p, caption=pj.get("caption", ""), times=times, next=word6.caption(p, p["caption"], times), image=str(f / "صورة 1.png"), approved=approved(p["id"], S), problem=problem(p, M),
-                        fb=pj.get("fb_post_id") or "", ig=pj.get("ig_media_id") or "", posted_at=pj.get("published_at", "") if pj.get("fb_post_id") else "",
+                        fb=pj.get("fb_post_id") or "", ig=pj.get("ig_media_id") or "", posted_at=pj.get("published_at", "") if posted(pj) else "",
                         deleted=bool(pj.get("deleted_fb_id")) and not pj.get("fb_post_id"), old=old.get(str(p["id"]), "")))
     have = {str(p["id"]) for p in out}
     return dict(items=out, checked=checked, new=[m["name"] for i, m in M.items() if i not in have])
@@ -92,7 +94,7 @@ def queue():
 def renew(p):
     """يجهز الدورة الجاية: البوست القديم ينحفظ بالسجل، ونص جديد بنفس الصورة."""
     f = folder(p["id"]) / "post.json"; pj = jread(f); h = pj.get("history", [])
-    if pj.get("fb_post_id"): h = h + [dict(fb=pj["fb_post_id"], ig=pj.get("ig_media_id"), at=pj.get("published_at", ""), caption=pj["caption"])]
+    if posted(pj): h = h + [dict(fb=pj.get("fb_post_id"), ig=pj.get("ig_media_id"), at=pj.get("published_at", ""), caption=pj["caption"])]
     jwrite(f, dict(mode="product", images=pj["images"], caption=word6.caption(p, p["caption"], len(h)), status="جاهز للنشر", kind=p["name"], history=h))
 
 def publish(pid):
@@ -101,7 +103,7 @@ def publish(pid):
     if not p["approved"]: raise SystemExit(f"{p['name']} بعدك ما وافقت عليه")
     if p["problem"]: raise SystemExit(f"{p['name']}: {p['problem']}")
     if p["posted_at"][:10] == str(now().date()): raise SystemExit(f"{p['name']} منشور اليوم، ما نعيده بنفس اليوم")
-    if p["fb"]: renew(p)
+    if p["posted_at"]: renew(p)
     for step in (("office3.py", "publish", f"product-{pid}"), ("office3.py", "track")):
         r = subprocess.run([sys.executable, *step], cwd=HERE, env={**__import__("os").environ, "PYTHONIOENCODING": "utf-8"}, capture_output=True, text=True, encoding="utf-8")
         if r.returncode: raise SystemExit((r.stderr or r.stdout)[-300:])

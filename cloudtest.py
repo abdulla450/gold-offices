@@ -29,7 +29,7 @@ def econ():
     return n
 step("econ results", econ); step("events dry", py("events.py", "dry"))
 step("edu tip dry", py("edu.py", "dry", "/tmp/edu", "1"))
-step("plan", py("tick.py", "plan"))
+step("plan", py("tick.py", "plan")); step("jobs", py("tick.py", "status")); step("reels plan", py("reels2.py", "status"))
 step("facebook key", lambda: bool(office3.call("GET", office3.PAGE, {"fields": "id"})))
 step("telegram", lambda: bool(office3.tg_call("getMe")))
 step("buffer key", py("tt.py", "check"))

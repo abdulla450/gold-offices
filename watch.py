@@ -44,14 +44,15 @@ def upcoming():
     for i in (0, 1):
         d = n.date() + dt.timedelta(days=i); plan = (jread(ROOT / "5 - التخطيط والاستطلاعات" / "الخطة.json", {}) or {}).get(str(d), {})
         L = [(st[m]["time"], ("بوست " if m not in WEEKEND else "") + MODES[m][1], plan.get(m, {}).get("why", "")) for m in MODES if st[m]["on"] and (WEEKEND[m] == d.weekday() if m in WEEKEND else d.weekday() in st["days"])]
-        sh = st.get("short") or {}
-        if sh.get("on"): L.append((sh["time"], "الشورت اليومي", ""))
-        ar = st.get("appreels") or {}
-        if ar.get("on", True): L.append((ar.get("time", "19:30"), "ريل شرح البرنامج", ""))
-        try:
-            import paper
-            L += [(t, "ريل الكولاج", "") for t in paper.slots()]
-        except Exception: pass
+        p2 = st.get("plan2") or {}; sh = st.get("short") or {}; ar = st.get("appreels") or {}
+        if p2.get("on"): L += [(s["time"], "ريل اليوم", "") for s in p2.get("slots", []) if s.get("source", "auto") != "off"]      # خطة الريلين
+        else:
+            if sh.get("on"): L.append((sh["time"], "الشورت اليومي", ""))
+            if ar.get("on", True): L.append((ar.get("time", "19:30"), "ريل شرح البرنامج", ""))
+            try:
+                import paper
+                L += [(t, "ريل الكولاج", "") for t in paper.slots()]
+            except Exception: pass
         if st["products"]["on"]: L.append((st["products"]["time"], "منتج MQL5", ""))
         out += [dict(date=str(d), at=t.zfill(5), title=a, why=w) for t, a, w in L if i or t.zfill(5) > f"{n:%H:%M}"]
     return sorted(out, key=lambda x: (x["date"], x["at"]))[:12]

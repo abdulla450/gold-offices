@@ -561,12 +561,12 @@ def stock(n=3):
 
     print(f"Stock filled: {n} short(s) ready.")
 
-def today():
+def today(sub="يومي"):
     """6) today(): prepare today's post (no publishing)"""
     d = now().date()
-    target = OFF2 / str(d) / "شورت" / "يومي"
+    target = OFF2 / str(d) / "شورت" / sub
     if (target / "post.json").exists():
-        return "short-يومي"
+        return "short-" + sub
 
     STOCK.mkdir(parents=True, exist_ok=True)
     ready = lambda: sorted([p for p in STOCK.iterdir() if p.is_dir() and not p.name.startswith("_") and (p / "post.json").exists()], key=lambda p: p.name)
@@ -598,7 +598,7 @@ def today():
     jwrite(STATE, state)
 
     shutil.rmtree(oldest)
-    return "short-يومي"
+    return "short-" + sub
 
 def main():
     """7) CLI"""

@@ -221,7 +221,7 @@ def run_queue():
     q = sorted(jread(WAIT, []) or [], key=lambda x: x["at"]); left = []
     for i, x in enumerate(q):
         d = datetime.date.fromisoformat(x["date"]); f = office3.post_dir(x["mode"], d) / "post.json"; p = jread(f, {}) or {}
-        if not (p.get("fb_post_id") or p.get("tg_message_id")) or p.get("cancelled") or p.get("tt_post_id") or not route(x["mode"], p)["tiktok"]:
+        if not (p.get("fb_post_id") or p.get("tg_message_id")) or p.get("cancelled") or p.get("tt_post_id") or not route(x["mode"], p)["tiktok"] or office3.video_only(x["mode"], p):
             continue                                   # انمسح أو انلغى أو انتشر: يطلع من الانتظار
         try:
             publish_tt(x["mode"], d); log("المكتب 3", f"التيك توك: انتشر من قائمة الانتظار بوست {x['mode']} ({x['date']})")

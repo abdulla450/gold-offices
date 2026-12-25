@@ -21,7 +21,10 @@ def slots(d=None):
                         kind=pj.get("kind"), title=(pj.get("caption") or "").split("\n")[0][:70]))
     pr = st.get("products") or {}
     if pr.get("on"): out.append(dict(mode="product", name="منتج MQL5", time=pr.get("time", ""), status="حسب الموافقة", kind="robot", title=""))
-    sh = st.get("short") or {}
+    p2 = st.get("plan2") or {}; sh = st.get("short") or {}
+    if p2.get("on"):      # خطة الريلين: موعدين لكل الريلز
+        out += [dict(mode="reel", name="ريل اليوم", time=s["time"], status="حسب الدور", kind="reel", title="") for s in p2.get("slots", []) if s.get("source", "auto") != "off"]
+        return sorted(out, key=lambda x: x["time"])
     if sh.get("on", True):
         pj = jread(OFF2 / str(d) / "شورت" / "يومي" / "post.json", {}) or {}
         out.append(dict(mode="short", name="الشورت اليومي", time=sh.get("time", "11:00"), status=pj.get("status") or "ينتظر",

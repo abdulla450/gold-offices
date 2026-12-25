@@ -9,7 +9,7 @@ STATE = ROOT / "cloud" / "آخر تشغيل.json"
 NOW = ROOT / "cloud" / "انشر هسه.json"
 MEDIA = {".png", ".jpg", ".jpeg", ".mp4", ".mov", ".webm"}
 KEEP_DAYS, BUDGET = 7, 40 * 60
-HEAVY = {"run_all.py", "shortd.py", "appreels.py", "office6.py", "tt.py", "owner.py", "edu.py", "paper.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
+HEAVY = {"run_all.py", "shortd.py", "appreels.py", "office6.py", "tt.py", "owner.py", "edu.py", "paper.py", "reels2.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
 
 def jobs(st):
     """[(الاسم، الأمر، الوقت أو None، كل كم دقيقة، الإزاحة، المهلة بالثواني)] بترتيب التشغيل."""
@@ -20,14 +20,18 @@ def jobs(st):
     daily = [(m, ["run_all.py", m], st[m]["time"], 0, 0, 1500) for m in MODES if st[m]["on"]]
     daily += [(f"track-{t}", ["run_all.py", "track"], t, 0, 0, 600) for t in st["track_times"]]
     if st["products"]["on"]: daily.append(("products", ["office6.py", "auto"], st["products"]["time"], 0, 0, 1500))
-    sh = st.get("short") or dict(on=True, time="11:00")
-    if sh["on"]: daily.append(("short", ["shortd.py", "run"], sh["time"], 0, 0, 1500))
-    ar = st.get("appreels") or dict(on=True, time="19:30")
-    if ar.get("on", True): daily.append(("appreels", ["appreels.py", "run"], ar.get("time", "19:30"), 0, 0, 1500))
-    try:      # ريلزات الكولاج: العدد باليوم يتغير من البوت (paper.py)
-        import paper
-        daily += [(f"paper-{t}", ["paper.py", "run"], t, 0, 0, 1500) for t in paper.slots()]
-    except Exception as e: log("السحابة", f"ريلز الكولاج: {type(e).__name__}")
+    p2 = st.get("plan2") or {}
+    if p2.get("on"):      # خطة الأسبوعين: الشورت وريلز البرنامج والكولاج يتوزعون على موعدين بس (reels2.py)
+        daily += [(f"reel-{s['time']}", ["reels2.py", "run", s["time"]], s["time"], 0, 0, 1500) for s in p2.get("slots", []) if s.get("source", "auto") != "off"]
+    else:
+        sh = st.get("short") or dict(on=True, time="11:00")
+        if sh["on"]: daily.append(("short", ["shortd.py", "run"], sh["time"], 0, 0, 1500))
+        ar = st.get("appreels") or dict(on=True, time="19:30")
+        if ar.get("on", True): daily.append(("appreels", ["appreels.py", "run"], ar.get("time", "19:30"), 0, 0, 1500))
+        try:      # ريلزات الكولاج: العدد باليوم يتغير من البوت (paper.py)
+            import paper
+            daily += [(f"paper-{t}", ["paper.py", "run"], t, 0, 0, 1500) for t in paper.slots()]
+        except Exception as e: log("السحابة", f"ريلز الكولاج: {type(e).__name__}")
     e3 = st["edu3"]
     if e3["on"]: daily += [(f"edu-{h:02}", ["edu.py"], f"{h:02}:00", 0, 0, 900) for h in range(0, 24, int(e3["every"]))]      # بعد الثابت بنفس الوقت
     last = []
@@ -76,7 +80,7 @@ def asked(env):
     while q := (jread(NOW, []) or []):
         jwrite(NOW, q[1:])
         try:
-            r = subprocess.run([sys.executable, "office3.py", "publish", q[0]], cwd=CODE, env=env, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1500)
+            r = subprocess.run([sys.executable, "office3.py", "publish", q[0]], cwd=CODE, env=dict(env, GO_BY_USER="1"), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=1500)
             log("السحابة", f"طلب نشر {q[0]}: " + ("تم" if not r.returncode else "فشل: " + (r.stderr or r.stdout or "").strip()[-200:]))
         except subprocess.TimeoutExpired: log("السحابة", f"طلب نشر {q[0]}: طوّل أكثر من 25 دقيقة")
 

@@ -96,6 +96,31 @@ def vfile(post):
     v = post.get("video")
     return v if isinstance(v, str) and v.lower().endswith((".mp4", ".mov")) else None
 
+def user_asked(mode, post):
+    """بوست طلبه صاحب الصفحة بنفسه (من البوت أو «انشر هسه»): ما تنطبق عليه قاعدة الفيديو فقط."""
+    return mode.startswith("own-") or os.environ.get("GO_BY_USER") == "1" or bool(post.get("by_user"))
+
+def video_only(mode, post):
+    """خطة الأسبوعين: المنصات (فيسبوك، إنستغرام، التيك توك) فيديو فقط. بوست الصور يروح للتلكرام بس."""
+    p = settings().get("plan2") or {}
+    return bool(p.get("on") and p.get("video_only", True)) and not vfile(post) and not user_asked(mode, post)
+
+def tg_only(mode, f):
+    """بوست صور والمنصات فيديو فقط: ينتشر بالتلكرام بس وينحسب منشور. ما يلمس فيسبوك ولا إنستغرام ولا التيك توك ولا قوائم الانتظار."""
+    import sorter
+    pj = jread(f); pj["caption"] = follow(pj["caption"]); jwrite(f, pj)
+    if settings().get("share_telegram", True) and route(mode, pj)["tg"] and TG_READY and not pj.get("no_telegram"):
+        try: publish_tg(mode)
+        except Exception as e:
+            pj = jread(f, {}) or pj
+            pj.update(status="فشل النشر", error=str(e)[:300], failed_at=now().strftime("%Y-%m-%d %H:%M")); jwrite(f, pj)
+            sorter.record(mode, pj, "فشل النشر", str(e)[:120], f.parent); raise
+    pj = jread(f, {}) or pj
+    if pj.get("cancelled"): return      # الفرز أو الجودة وقفوه
+    pj.update(tg_only=True, status="منشور بالتلكرام", published_at=now().strftime("%Y-%m-%d %H:%M")); pj.pop("error", None); jwrite(f, pj)
+    sorter.record(mode, pj, "منشور", "تلكرام بس: باقي المنصات فيديو فقط", f.parent)
+    log("المكتب 3", f"بوست {mode}: صور، انتشر بالتلكرام بس (المنصات فيديو فقط)"); print("انتشر بالتلكرام بس:", mode)
+
 def publish(mode):
     """النشر الكامل. البوست الملغي من اللوحة ما ينتشر؛ وإذا فشل النشر بفيسبوك ينكتب «فشل النشر» والسبب حتى يبين باللوحة ويه زر الإلغاء."""
     import common
@@ -103,12 +128,14 @@ def publish(mode):
     f = post_dir(mode, now().date()) / "post.json"; pj = jread(f, {}) or {}
     if pj.get("cancelled"):
         log("المكتب 3", f"بوست {mode} ملغي من اللوحة، ما انتشر"); raise SystemExit("البوست ملغي من اللوحة")
+    if pj.get("tg_only"): print("منشور بالتلكرام من قبل"); return
     import sorter
     if pj and not pj.get("fb_post_id") and not sorter.gate(mode, pj, f.parent):      # مكتب الفرز: المكرر والبعيد عن الذهب ما ينتشر
         raise SystemExit("مكتب الفرز وقف البوست: " + pj.get("sorter_reason", ""))
     import quality
     if pj and not pj.get("fb_post_id") and not quality.gate(mode, pj, f.parent):      # مكتب الجودة: وعود أرباح، صور ناقصة، روابط غلط
         raise SystemExit("مكتب الجودة وقف البوست: " + "، ".join(pj.get("quality_issues", [])))
+    if pj and not pj.get("fb_post_id") and video_only(mode, pj): return tg_only(mode, f)      # خطة الأسبوعين: الصور للتلكرام بس
     try:
         r = _publish(mode)
         pj = jread(f, {}) or {}
@@ -201,7 +228,7 @@ def share(mode, post, ig=True):
                 tt.later(mode, now().date(), e); log("المكتب 3", f"التيك توك: الحد اليومي خالص، بوست {mode} صار بقائمة الانتظار وينتشر وحده من ينفتح الحد")
             else: log("المكتب 3", f"التيك توك فشل لبوست {mode}: {e} (عيده بـ: py tt.py publish {mode})")
             print("التيك توك فشل:", e)
-    if post.get("youtube") and vfile(post) and settings().get("share_youtube", True) and not post.get("yt_post_id") and not post.get("yt_pending"):      # ريلز شرح البرنامج: يوتيوب شورتس عن طريق Buffer
+    if post.get("youtube") and vfile(post) and settings().get("share_youtube", True) and not post.get("yt_post_id") and not post.get("yt_pending") and os.environ.get("GO_NO_YT") != "1":      # ريلز شرح البرنامج: يوتيوب شورتس عن طريق Buffer
         try:
             import tt
             if tt.KEY: tt.publish_yt(mode)
@@ -341,7 +368,7 @@ def ig_queue():
         d = dt.date.fromisoformat(q["date"])
         try:
             pj = jread(post_dir(q["mode"], d) / "post.json", {}) or {}
-            if pj.get("ig_media_id") or not pj.get("fb_post_id") or pj.get("cancelled"): continue
+            if pj.get("ig_media_id") or not pj.get("fb_post_id") or pj.get("cancelled") or video_only(q["mode"], pj): continue
             publish_ig(q["mode"], d)
         except Exception as e:
             if ig_limit(e): keep += Q[i:]; break
