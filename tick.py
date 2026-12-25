@@ -35,6 +35,9 @@ def jobs(st):
     e3 = st["edu3"]
     if e3["on"]: daily += [(f"edu-{h:02}", ["edu.py"], f"{h:02}:00", 0, 0, 900) for h in range(0, 24, int(e3["every"]))]      # بعد الثابت بنفس الوقت
     last = []
+    sr = st.get("stories") or {}
+    if sr.get("on"):      # الستوريات: وحدة بكل جولة إذا حان وقتها، والبوت يدز ستوريات التيك توك مرة باليوم
+        last.append(("stories", ["stories.py", "run"], None, 10, 5, 600)); daily.append(("stories-bot", ["stories.py", "bot"], sr.get("bot_time", "18:00"), 0, 0, 300))
     if st.get("share_tiktok", True) or st.get("share_instagram", True): last.append(("tt", ["tt.py", "queue"], None, 120, 20, 900))
     last += [("radar", ["radar.py"], None, 30, 10, 660), ("brain", ["brain.py"], None, 30, 15, 300), ("health", ["health.py"], None, 60, 25, 300)]
     return first + sorted(daily, key=lambda j: j[2].zfill(5)) + last

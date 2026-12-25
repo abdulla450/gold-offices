@@ -76,6 +76,7 @@ DEFAULTS = dict(
     telegram_channel="@goldanalyzerpro",
     plan2=dict(on=False, video_only=True, promo_every=5, review="2027-01-08",      # خطة الأسبوعين (25/12): فيسبوك وإنستغرام والتيك توك فيديو فقط، وريلين باليوم. on=False يرجع كلشي مثل قبل
                slots=[dict(time="13:30", youtube=True, source="auto"), dict(time="20:15", youtube=False, source="auto")]),
+    stories=dict(on=False),          # ستوريات فيسبوك وإنستغرام (stories.py): مطفية لحد ما المستخدم يوافق على التصميم. باقي الخيارات بـ stories.DEF
     routes=dict(            # مكتب نشر الأخبار ومكتب نشر التعليم: قناة تلكرام لكل واحد، ومفتاح لكل منصة
         news=dict(telegram="@GoldApro_news", tg=True, instagram=True, tiktok=False),
         edu=dict(telegram="@goldanalyzerpro", tg=True, instagram=True, tiktok=True)),

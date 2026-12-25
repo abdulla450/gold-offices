@@ -186,7 +186,7 @@ def cleanup(rid):
             for file in f.glob(ext):
                 file.unlink(missing_ok=True)
 
-def cat(p): return p.get("cat") or "promo"      # "cat": "lesson" بملف parts.json = ريل تعليمي
+def cat(p): return p.get("cat") or p.get("group") or "promo"      # "cat": "lesson" بملف parts.json = ريل تعليمي
 
 def publish_next(force=False, only=None):
     c = cfg()
