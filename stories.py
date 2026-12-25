@@ -354,7 +354,8 @@ def bot():
         try:
             path = item["path"]
             title = item.get("title") or item.get("kind", "")
-            office3.tg_call("sendDocument", {"chat_id": chat, "caption": title}, files={"document": path})
+            try: office3.tg_call("sendDocument", {"chat_id": chat, "caption": title}, files={"document": path})      # ملف = بدون ضغط
+            except Exception: office3.tg_call("sendPhoto", {"chat_id": chat, "caption": title}, files={"photo": path})      # الجسر ما يسمح بالملفات بعد: صورة (تلكرام يصغرها)
         except Exception as e:
             log("الستوريات", f"البوت ما دز ستوري {path.name}: {e}")
     try: office3.tg_call("sendMessage", {"chat_id": chat, "text": "📲 ستوريات اليوم للتيك توك: احفظهن وانشرهن من الموبايل (التيك توك ما يسمح بنشر الستوري تلقائياً)."})
