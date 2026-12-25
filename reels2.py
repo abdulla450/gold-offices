@@ -97,6 +97,7 @@ def run(t):
         if ok:
             st["log"] = (st.get("log", []) + [dict(at=now().strftime("%Y-%m-%d %H:%M"), slot=t, kind="price", source="ريل السعر", title=title, youtube=False)])[-60:]
             jwrite(STATE, st); log("الريلين", f"موعد {t}: ريل السعر"); print("انتشر: ريل السعر"); return
+        if slot.get("only"): return log("الريلين", f"موعد {t}: ريل السعر مو جاهز، والبديل موقف بطلب المستخدم")
         kind = "lesson"
     for k, name, fn in order(kind, st):
         ok, title = fn()
