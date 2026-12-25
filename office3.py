@@ -524,7 +524,9 @@ def publish_tg(mode):
         
     quiet = {"disable_notification": "true"} if mode.startswith(("tg-", "extra-")) and not 8 <= now().hour < 23 else {}      # بوستات الليل بدون صوت
     images = post.get("images", [])[:10]; short = tg_len(caption) <= 1024      # حد تلكرام للكتابة تحت الصورة
+    sent = []      # كل اللي انرسل للقناة، حتى ينعاد للمشتركين الخاصين
     def done(r):      # نحفظ الرقم بعد أول إرسال مباشرة، حتى الإعادة ما تكرر الصور
+        sent.extend(r if isinstance(r, list) else [r])
         mid = (r[0] if isinstance(r, list) else r)["message_id"]
         post.update(tg_message_id=mid); jwrite(folder / "post.json", post)
         reg = jread(OFF3 / "المنشورات.json", [])
@@ -547,9 +549,14 @@ def publish_tg(mode):
         for part in tg_split(caption):
             r = tg_call("sendMessage", {"chat_id": channel, "text": part, **quiet, **({"link_preview_options": json.dumps({"is_disabled": True})} if images else {})})
             if not post.get("tg_message_id"): done(r)
+            else: sent.append(r)
     log("المكتب 3", f"انتشر بتلكرام بوست {mode}: {post['tg_message_id']}")
     if mode.startswith("tg-"): sorter.record(mode, post, "منشور", folder=folder)
     print("انتشر بتلكرام:", post["tg_message_id"])
+    if route(mode, post)["cat"] == "news":      # الأخبار توصل هم برسالة خاصة للمشتركين اللي وافق عليهم صاحب الصفحة
+        try:
+            import subs; subs.fanout(sent, bool(quiet))
+        except Exception as e: log("المشتركين", f"خطأ بإرسال الخبر للمشتركين: {type(e).__name__}: {str(e)[:150]}")
 
 # ------------------------------------------------------------------ المتابعة
 def insight(pid, metric):

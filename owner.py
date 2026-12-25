@@ -15,6 +15,7 @@ from common import OFF1, OFF2, OFF3, now, jread, jwrite, log, settings, LABELS, 
 import office3
 import health
 import paper
+import subs
 
 STATE_FILE = OFF3 / "بوت صاحب الصفحة.json"
 
@@ -460,6 +461,10 @@ def poll():
                                         except Exception:
                                             pass
 
+                        if subs.match(text):      # «مشتركين»: قائمة مشتركي الأخبار الخاصة
+                            send(*subs.card())
+                            continue
+
                         cmd = paper.match(text)      # أوامر ريلزات الكولاج: «ريلز»، «ريلز 3»، «ريلز وقف»...
                         if cmd:
                             s["offset"] = offset
@@ -527,8 +532,10 @@ def poll():
                         s["chat_id"] = chat_id
                         save_state(s)
                         send("تم الربط ✅ هسه توصلك هنا مسودات الردود والتقرير الأسبوعي كل اثنين.")
-                    else:
-                        pass
+                    elif chat_id:      # شخص غير صاحب الصفحة: طلب اشتراك بالأخبار الخاصة، يوصل للمالك للموافقة
+                        s["offset"] = offset
+                        save_state(s)      # قبل الرد حتى ما يتكرر الطلب
+                        subs.incoming(msg, send)
 
             if "callback_query" in u:
                 cq = u["callback_query"]
@@ -541,7 +548,14 @@ def poll():
                     msg_chat_id = msg_obj.get("chat", {}).get("id", chat_id)
                     old_text = msg_obj.get("text", "")
 
-                    if data.startswith("ok:"):
+                    if data.startswith("sub:"):      # موافقة أو رفض أو شيل مشترك
+                        res = subs.decide(data)
+                        try:
+                            if data.startswith("sub:rm:"): send(res)
+                            else: office3.tg_call("editMessageText", {"chat_id": msg_chat_id, "message_id": msg_id, "text": old_text + "\n\n" + res})
+                        except Exception:
+                            send(res)
+                    elif data.startswith("ok:"):
                         key = data[3:]
                         cid = map_.get(key)
                         if cid and cid not in done:
