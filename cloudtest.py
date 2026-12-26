@@ -40,7 +40,9 @@ def story_test():
     T = ROOT / "cloud" / "فحص ريل السعر"; T.mkdir(parents=True, exist_ok=True)
     a = storymake.make("extra-1", dict(kind="tip", caption="🎓 معلومة من درس: اللوت وحجم العقد\n\n🔹 شنو هو اللوت وشنو هو حجم العقد: بالذهب بالعادة 100 أونصة\n🔹 أحجام اللوت: كامل وميني ومايكرو\n💡 حركة دولار وحدة بلوت 0.01 تساوي دولار"), T / "story_tip.jpg")
     b = storymake.make("sunpoll", dict(kind="poll", caption="🗳 استطلاع\n\nشنو أكثر شي يضيّع فلوس المتداول؟\n\nأ) الطمع\nب) بدون وقف"), T / "story_quiz.jpg")
-    if not (a and b): raise RuntimeError("الستوري ما انرسم")
+    import storyday
+    r = storyday.today(); m = r and storymake.mithqal(r[0], T / "story_mithqal.jpg")
+    if not (a and b and m): raise RuntimeError(f"الستوري ما انرسم (مثقال: {bool(m)}, سعر: {bool(r)})")
     return a[1:], b[1:]
 def price_test():
     import pricereel

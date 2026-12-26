@@ -122,11 +122,12 @@ def tg_only(mode, f):
     log("المكتب 3", f"بوست {mode}: صور، انتشر بالتلكرام بس (المنصات فيديو فقط)"); print("انتشر بالتلكرام بس:", mode)
     story_of(mode, pj, f.parent)
 
-def story_of(mode, pj, folder):
+def story_of(mode, pj, folder, room=0):
     """بوست الصور يصير ستوري لفيسبوك وإنستغرام (إذا الستوريات شغالة). أي خطأ هنا ما يوقف النشر."""
     try:
         if not (settings().get("stories") or {}).get("on") or not pj.get("caption"): return
         import storymake, stories
+        if room and sum(1 for x in stories.waiting() if x.get("kind") in stories.NEWS) >= room: return
         r = storymake.make(mode, pj, folder / "ستوري.jpg")
         if r: stories.add(r[0], r[1], urgent=r[2], title=r[3], source=mode)
     except Exception as e: log("الستوريات", f"ما سويت ستوري لبوست {mode}: {str(e)[:150]}")
@@ -557,6 +558,7 @@ def publish_tg(mode):
         try:
             import subs; subs.fanout(sent, bool(quiet))
         except Exception as e: log("المشتركين", f"خطأ بإرسال الخبر للمشتركين: {type(e).__name__}: {str(e)[:150]}")
+    if post.get("kind") == "tgnews": story_of(mode, post, folder, room=3)      # خبر التلكرام يصير ستوري هم (إذا الستوريات شغالة والطابور مو مليان أخبار)
 
 # ------------------------------------------------------------------ المتابعة
 def insight(pid, metric):

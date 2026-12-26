@@ -31,6 +31,8 @@ DEF = dict(
     bot=True,
     bot_time="18:00",
     bot_count=3,
+    news_max=5,
+    keep=2,
 )
 
 def cfg():
@@ -137,6 +139,8 @@ def pick(st, c, dry=False):
     if not w:
         return None
     
+    w.sort(key=lambda x: 0 if x.get("kind") in ("price", "mithqal") else 1)
+
     last_str = st.get("last")
     last_dt = None
     if last_str:
@@ -158,6 +162,11 @@ def pick(st, c, dry=False):
                 continue
         
         kind = item.get("kind", "")
+        if kind in NEWS and not is_urgent:
+            news_count = sum(1 for entry in t_list if entry.get("kind") in NEWS)
+            if news_count >= c["news_max"] or len(t_list) >= c["per_day"] - c["keep"]:
+                continue
+
         if kind in PROMO:
             last_kinds = recent[-promo_limit:] if promo_limit > 0 else []
             if any(k in PROMO for k in last_kinds):

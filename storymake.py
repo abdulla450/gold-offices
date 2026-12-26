@@ -131,11 +131,38 @@ def plan(mode, post):
                 
     punch = next((clean(l) for l in lines[1:] if l.startswith("💡")), "")
     
-    if story_kind == "news": points = []; punch = ""      # الخبر: أول سطرين من النص، بدون العناوين الفرعية
-    if not points:
-        points = [clean(l) for l in body[:2 if story_kind == "news" else 3] if clean(l)]
-                
-    points = points[:3]
+    if story_kind == "news":
+        news_body_lines = [clean(l) for l in body if clean(l)][:2]
+        new_points = []
+        limit = LIMITS["point"]
+        for p in news_body_lines:
+            if len(p) <= limit:
+                new_points.append(p)
+            else:
+                sub = p[:limit]
+                best_end = -1
+                for i, char in enumerate(sub):
+                    if char in ('.', '،', '؛', ':'):
+                        if (i + 1) >= 40:
+                            if (i + 1) > best_end:
+                                best_end = i + 1
+                if best_end != -1:
+                    shortened = sub[:best_end].strip()
+                else:
+                    idx = sub.rfind(' ')
+                    if idx > 0:
+                        shortened = sub[:idx].strip()
+                    else:
+                        shortened = sub.strip()
+                new_points.append(shortened.rstrip("،؛: "))
+        if len(new_points) == 2 and len(new_points[1]) < 25:
+            new_points.pop()
+        points = new_points
+        punch = ""
+    else:
+        if not points:
+            points = [clean(l) for l in body[:3] if clean(l)]
+        points = points[:3]
     
     if not title or (not points and not punch):
         return None
@@ -143,7 +170,7 @@ def plan(mode, post):
     data = dict(
         label=label,
         title=cut(title, LIMITS["title"]),
-        points=[cut(p, LIMITS["point"]) for p in points],
+        points=[p if story_kind == "news" else cut(p, LIMITS["point"]) for p in points],
         punch=cut(punch, LIMITS["punch"]) if punch else "",
         date_text=date_text()
     )
@@ -197,6 +224,28 @@ def price(today, line, out):
         story.render("price", dict(today, line=line), str(out))
     except Exception as e:
         log("الستوريات", f"فشل رندر ستوري السعر: {e}")
+        return None
+    finally:
+        os.chdir(old_cwd)
+        if str(w) in sys.path:
+            sys.path.remove(str(w))
+            
+    if not out.exists() or out.stat().st_size < 30 * 1024:
+        return None
+    return out
+
+def mithqal(today, out):
+    w = get_kit_work()
+    old_cwd = os.getcwd()
+    sys.path.insert(0, str(w))
+    
+    try:
+        os.environ["CHROME"] = str(P("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe"))
+        os.chdir(str(w))
+        import story
+        story.render("mithqal", dict(today), str(out))
+    except Exception as e:
+        log("الستوريات", f"فشل رندر ستوري المثقال: {e}")
         return None
     finally:
         os.chdir(old_cwd)
