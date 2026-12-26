@@ -169,7 +169,8 @@ def selftest(outdir):
     day = now().date()
     while day.weekday() >= 5: day -= dt.timedelta(days=1)
     h["gmtTime"] = int(time.time()); h["bid"] = round(h["bid"] - 17.4, 2)      # سعر تجربة، مو حقيقي
-    for i, b in enumerate(h["tf"]["H1"][-10:]): b[4] = round(b[4] - i * 1.3, 2)
+    d0 = int(dt.datetime(day.year, day.month, day.day, tzinfo=dt.timezone.utc).timestamp())
+    for i, b in enumerate(h["tf"]["H1"][-10:]): b[4] = round(b[4] - i * 1.3, 2); b[0] = d0 + i * 3600      # شموع يوم التجربة نفسه وبأسعار مختلفة، حتى فحص العطلة ما يرفضها
     h["tf"]["D1"][-1][0] = int(dt.datetime(day.year, day.month, day.day, tzinfo=dt.timezone.utc).timestamp())
     fx = outdir / "history_test.json"; fx.write_text(json.dumps(h), encoding="utf-8")
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CHROME=str(P("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")))
