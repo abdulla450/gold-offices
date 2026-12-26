@@ -609,9 +609,12 @@ def track():
     reg = jread(OFF3 / "المنشورات.json", [])
     seen = set(jread(OFF3 / "تعليقات مقروءة.json", []))
     cutoff = str(now().date() - dt.timedelta(days=14))
-    rows, new_comments = [], []
+    rows, new_comments, missing = [], [], []
     last = {x["id"]: x for x in (jread(OFF3 / "آخر متابعة.json", {}) or {}).get("posts", [])}
     for p in [x for x in reg if x["date"] >= cutoff]:
+        if p.get("archived"):
+            if p["id"] in last: rows.append(last[p["id"]])
+            continue
         if not ours(p["id"]):      # بوست الصفحة القديمة: نخلي آخر أرقامه ولا نعتبره ممسوح
             if p["id"] in last: rows.append(last[p["id"]])
             continue
@@ -619,7 +622,7 @@ def track():
             f = call("GET", p["id"], {"fields": "reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares,permalink_url"})
         except FBError as e:
             if "does not exist" in str(e) and on_page() is not None and p["id"] not in on_page():
-                gone(p); continue                                 # انمسح من الصفحة (متأكدين من قائمة بوستات الصفحة نفسها)
+                missing.append(p); continue                                 # انمسح من الصفحة (متأكدين من قائمة بوستات الصفحة نفسها)
             rows.append(dict(p, error=str(e))); continue
         row = dict(p, reactions=f.get("reactions", {}).get("summary", {}).get("total_count", 0),
                    comments=f.get("comments", {}).get("summary", {}).get("total_count", 0),
@@ -637,6 +640,17 @@ def track():
                     seen.add(c["id"])
         except FBError:
             pass
+    if len(missing) > 5:
+        rreg = jread(OFF3 / "المنشورات.json", [])
+        mids = {x["id"] for x in missing}
+        for x in rreg:
+            if x.get("id") in mids: x["archived"] = True
+        jwrite(OFF3 / "المنشورات.json", rreg)
+        for p in missing:
+            if p["id"] in last: rows.append(last[p["id"]])
+        log("المكتب 3", f"{len(missing)} بوست اختفى من الصفحة بنفس الجولة: اعتبرتها مؤرشفة، وما غيرت أي شي")
+    else:
+        for p in missing: gone(p)
     try:
         pg = call("GET", PAGE, {"fields": "name,followers_count,fan_count"})
     except FBError:
