@@ -39,7 +39,7 @@ def prepare(d=None):
 def run():
     import tt
     d = now().date(); st = jread(STATE, {}) or {}; day = st.get(str(d)) or {}
-    if not on(): return print("مطفي")
+    if not on() or d < START: return print("مطفي أو بعده ما بدا")
     if day.get("id") or day.get("trying"): return print("اليوم انتشر أو انحسب من قبل")      # فيديو واحد باليوم، ولا مرتين حتى لو انقطعت الجولة
     v = prepare(d)
     if not v: raise SystemExit("ماكو فيديو لليوم")
@@ -62,7 +62,7 @@ def test():
 
 if __name__ == "__main__":
     c = (sys.argv[1:] or ["status"])[0]
-    if c == "prepare": on() and prepare()
+    if c == "prepare": on() and now().date() >= START and prepare()
     elif c == "run": run()
     elif c == "test": print(test())
     else: print("شغال" if on() else "مطفي", "| اليوم:", (jread(STATE, {}) or {}).get(str(now().date())), "| مبلغ باچر:", amounts(now().date() + dt.timedelta(days=1))[0])
