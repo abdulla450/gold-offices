@@ -47,6 +47,9 @@ def story_test():
 def price_test():
     import pricereel
     return pricereel.selftest(ROOT / "cloud" / "فحص ريل السعر")
-step("story render", story_test); step("price reel", price_test)
+def tt_test():
+    import ttdaily
+    return ttdaily.test()
+step("tiktok daily", tt_test); step("story render", story_test); step("price reel", price_test)
 jwrite(ROOT / "cloud" / "نتيجة الفحص.json", out)
 print("result:", sum(x["ok"] for x in out), "/", len(out))

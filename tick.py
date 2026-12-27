@@ -9,7 +9,7 @@ STATE = ROOT / "cloud" / "آخر تشغيل.json"
 NOW = ROOT / "cloud" / "انشر هسه.json"
 MEDIA = {".png", ".jpg", ".jpeg", ".mp4", ".mov", ".webm"}
 KEEP_DAYS, BUDGET = 7, 40 * 60
-HEAVY = {"run_all.py", "shortd.py", "appreels.py", "office6.py", "tt.py", "owner.py", "edu.py", "paper.py", "reels2.py", "pricereel.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
+HEAVY = {"run_all.py", "shortd.py", "appreels.py", "office6.py", "tt.py", "owner.py", "edu.py", "paper.py", "reels2.py", "pricereel.py", "ttdaily.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
 
 def jobs(st):
     """[(الاسم، الأمر، الوقت أو None، كل كم دقيقة، الإزاحة، المهلة بالثواني)] بترتيب التشغيل."""
@@ -20,6 +20,10 @@ def jobs(st):
     daily = [(m, ["run_all.py", m], st[m]["time"], 0, 0, 1500) for m in MODES if st[m]["on"]]
     daily += [(f"track-{t}", ["run_all.py", "track"], t, 0, 0, 600) for t in st["track_times"]]
     if st["products"]["on"]: daily.append(("products", ["office6.py", "auto"], st["products"]["time"], 0, 0, 1500))
+    td = st.get("tt_daily") or {}
+    if td.get("on"):      # فيديو التيك توك الوحيد باليوم: يتجهز قبل موعده بـ 55 دقيقة (رندر 3D)
+        h, m = map(int, td.get("time", "20:15").split(":")); pre = (h * 60 + m - 55) % 1440
+        daily += [("tt-make", ["ttdaily.py", "prepare"], f"{pre // 60:02}:{pre % 60:02}", 0, 0, 2500), ("tt-day", ["ttdaily.py", "run"], td.get("time", "20:15"), 0, 0, 2900)]
     p2 = st.get("plan2") or {}
     if p2.get("on"):      # خطة الأسبوعين: الشورت وريلز البرنامج والكولاج يتوزعون على موعدين بس (reels2.py)
         daily += [(f"reel-{s['time']}", ["reels2.py", "run", s["time"]], s["time"], 0, 0, 1500) for s in p2.get("slots", []) if s.get("source", "auto") != "off"]
