@@ -48,12 +48,12 @@ def slide(v, pts, page, chip, pose):
 
 def caption(v, pts, tail):
     L = "\n\n".join(f"🔹 {h + ': ' if h else ''}{b}" for h, b in pts); idea = f"💡 {v['idea']}\n\n" if v.get("idea") else ""
+    import channel; full = "" if channel.abdullah(v) else f"▶️ الدرس كامل بالفيديو: {v['link']}\n"      # ما نحيل على فيديو يقدمه عبدالله
     return f"""🎓 معلومة من درس: {v['title']}
 
 {L}
 
-{idea}▶️ الدرس كامل بالفيديو: {v['link']}
-📺 اشترك بالقناة: https://www.youtube.com/@GoldAnalyzerPro
+{idea}{full}📺 اشترك بالقناة: https://www.youtube.com/@GoldAnalyzerPro
 
 📊 برنامج محلل الذهب: {SITE}
 {FOLLOW}

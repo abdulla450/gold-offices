@@ -317,8 +317,13 @@ def main(mode):
         out.mkdir(parents=True)
         jwrite(out / "report.json", rep); kind = "poll" if mode == "sunpoll" else mode
         if mode == "lesson":          # درس السبت = الفيديو الجاي بنفس تسلسل القناة
-            ctx = office5.take_video(d, mode); kind = "video"      # take_video يرجع اللي انبدل إذا موجود; chip = f"درس السبت · {DAYS[d.weekday()]} {d:%d/%m}"
-            pages, cap = mid.slide_video(rep, d, page, chip, ctx), mid.caption_video(rep, d, tail(), ctx)
+            try:
+                ctx = office5.take_video(d, mode); kind = "video"; chip = f"درس السبت · {DAYS[d.weekday()]} {d:%d/%m}"
+                pages, cap = mid.slide_video(rep, d, page, chip, ctx), mid.caption_video(rep, d, tail(), ctx)
+            except SystemExit:             # ماكو فيديو جديد بدون عبدالله: موضوع تعليمي بمكانه
+                import aft
+                chip, ctx, kind = f"درس السبت · {DAYS[d.weekday()]} {d:%d/%m}", dict(kind="topic"), "topic"
+                pages, cap = aft.slide_topic(rep, d, page, chip, ctx), aft.caption_topic(rep, d, tail(), ctx)
         else:
             pages, cap = weekend.build(mode, rep, d, page, tail(), office5.sunday_poll(d) if mode == "sunpoll" else {})
         imgs = render(pages, out, ["dana_think.png", "dana_thumb.png", "dana_cross.png", "dana_phone.png"])

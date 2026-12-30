@@ -563,6 +563,7 @@ def stock(n=3):
 
 def today(sub="يومي"):
     """6) today(): prepare today's post (no publishing)"""
+    raise SystemExit("الشورتات المخزونة مقصوصة من حلقات عبدالله، وملغية بأمر المستخدم (30/12/2026)")
     d = now().date()
     target = OFF2 / str(d) / "شورت" / sub
     if (target / "post.json").exists():

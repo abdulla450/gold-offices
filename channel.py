@@ -16,6 +16,10 @@ EXTRA = [   # العنوان بالقناة، المجلد، رابط احتيا
  ("شرح مؤشر RSI", "فيديو شرح RSI", "oP6bzhc6y8c"), ("شرح المتوسطات المتحركة", "فيديو شرح المتوسطات المتحركة", "dga89bM9F-w"),
  ("شرح مؤشر MACD", "فيديو شرح MACD", "hGqqUEByo_s"), ("شرح مؤشر DeMarker", "فيديو شرح DeMarker", "u4GWumg_TXk"),
  ("شرح مؤشر البولنجر باند", "فيديو شرح البولنجر باند", "XkJR9zHBKoI"), ("استراتيجية MACD و RSI و DeMarker", "فيديو شرح استراتيجية S1", "1ZrlpxRB54E")]
+# عبدالله انلغى من كل المنشورات (أمر المستخدم 30/12/2026): ما نختار أي فيديو يقدمه. المسموح = القديمة اللي بدون مقدم، وأي فيديو ينزل من 31/12/2026
+NO_HOST = {"1ZrlpxRB54E", "3DtK_KpGA2E", "XkJR9zHBKoI", "dga89bM9F-w", "hGqqUEByo_s", "oP6bzhc6y8c", "u4GWumg_TXk", "MlMF9Ttl2LE"}
+def abdullah(v): return v["id"] not in NO_HOST and v.get("published", "") < "2026-12-31"
+
 STOP = r"لمحة عن|لمحة نهاية|✨|———|الحلقة (القادمة|الجاية|الجايه)|الدرس (السابق|القادم)|موقع برنامج|https?://|تنبيه المخاطر"
 
 def get(u, raw=False):
@@ -85,7 +89,7 @@ def catalog():
     known = {x["id"] for x in out} | {x[2] for x in EXTRA}; titles = {x["title"] for x in out}
     for x in sorted(fd, key=lambda z: z["published"]):
         if x["id"] not in known and x["title"].strip() not in titles and len(points(x["desc"])) >= 3:   # الأوصاف القصيرة = مو درس
-            out.append(dict(id=x["id"], title=x["title"].strip(), folder=None, desc=x["desc"], series="جديد القناة", n=0))
+            out.append(dict(id=x["id"], title=x["title"].strip(), folder=None, desc=x["desc"], series="جديد القناة", n=0, published=x["published"]))
     return out
 
 def lesson(v):
@@ -116,12 +120,12 @@ def next_video(peek=False, skip=()):
     import office7
     q = jread(QUEUE, {}) or {}; done = q.get("done", []); C = catalog()
     key = lambda v: f"{v['series']}|{v['title']}"
-    left = [v for v in office7.order(C, done, (q.get("last") or {}).get("title")) if v["title"] not in skip]
+    left = [v for v in office7.order(C, done, (q.get("last") or {}).get("title")) if v["title"] not in skip and not abdullah(v)]
     if not left: raise SystemExit("خلصت كل فيديوهات القناة، أنتظر فيديو جديد")
     for v in left:
         L = lesson(v)
         if len(L["points"]) >= 3 and public(v["id"]):
             if not peek: jwrite(QUEUE, dict(done=done + [key(v)], last=dict(title=v["title"], link=L["link"], at=now().strftime("%Y-%m-%d %H:%M")), total=len(C)))
-            return dict(L, index=len(done) + 1, total=len(C), related=office7.related(v, C))
+            return dict(L, index=len(done) + 1, total=len(C), related=office7.related(v, [u for u in C if not abdullah(u)]))
         done = done + [key(v)]; log("المكتب 5", f"تخطيت فيديو (مو عام أو بدون تعليمات): {v['title']}")
     raise SystemExit("ماكو فيديو عام جاهز بالقناة")
