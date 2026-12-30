@@ -30,7 +30,10 @@ def market_open(t=None):
     return not (w == 5 or (w == 4 and h >= 17) or (w == 6 and h < 18) or h == 17)
 
 def yahoo(sym, interval, rng):
-    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval={interval}&range={rng}")["chart"]["result"][0]
+    u = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval={interval}"; r = get(f"{u}&range={rng}")["chart"]["result"][0]
+    if not r.get("timestamp"):      # ياهو يرجّع range=5d فارغ من 30/12/2026: نطلب نفس الفترة بالتاريخ
+        n = int(time.time()); days = int(rng[:-1]) if rng.endswith("d") else 31
+        r = get(f"{u}&period1={n - days * 86400}&period2={n}")["chart"]["result"][0]
     q = r["indicators"]["quote"][0]
     return [(t, o, h, l, c) for t, o, h, l, c in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"]) if None not in (o, h, l, c)]
 
