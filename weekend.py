@@ -321,10 +321,10 @@ QUIZ = [
 ]
 def slide_quiz(rep, d, page, chip, ctx):
     s, ok, why = QUIZ[weeks(d) % len(QUIZ)]
-    a = f"""<img class=host src=abdullah_think.png style="height:600px"><div style="position:absolute;top:175px;right:64px;left:64px"><div style="font-size:32px;font-weight:800;color:{UP}">● اختبر نفسك</div><h1 class=g>صح لو خطأ؟</h1>
+    a = f"""<img class=host src=dana_think.png style="height:600px"><div style="position:absolute;top:175px;right:64px;left:64px"><div style="font-size:32px;font-weight:800;color:{UP}">● اختبر نفسك</div><h1 class=g>صح لو خطأ؟</h1>
 <div class=card style="margin-top:44px;padding:44px 42px;font-size:54px;font-weight:900;line-height:1.45;text-wrap:balance">{s}</div></div>
 <div style="position:absolute;bottom:170px;right:64px;width:560px;font-size:36px;font-weight:800;color:#ffe6a3;line-height:1.5">جاوب بالتعليقات أول،<br>وبعدين اسحب ⬅</div>"""
-    b = f"""<img class=host src={'abdullah_thumb' if ok else 'abdullah_cross'}.png style="height:560px"><div style="position:absolute;top:175px;right:64px;left:64px"><div style="font-size:34px;font-weight:700;color:#cfd6e4;line-height:1.5">«{s}»</div>
+    b = f"""<img class=host src={'dana_thumb' if ok else 'dana_cross'}.png style="height:560px"><div style="position:absolute;top:175px;right:64px;left:64px"><div style="font-size:34px;font-weight:700;color:#cfd6e4;line-height:1.5">«{s}»</div>
 <div style="font-size:150px;font-weight:900;line-height:1.3;color:{UP if ok else DN}">{'✓ صح' if ok else '✗ خطأ'}</div>
 <div class=card style="margin-top:20px;padding:36px 40px;font-size:42px;font-weight:800;line-height:1.55;text-wrap:balance">{why}</div></div>
 <div style="position:absolute;bottom:170px;right:64px;width:500px;font-size:33px;font-weight:800;color:#ffe6a3;line-height:1.5">جاوبتها صح؟ ابعثها لصديقك وشوف جوابه.</div>"""

@@ -208,7 +208,7 @@ def slide_poll(rep, d, page, chip, ctx):
     opts = "".join(f"""<div class=card style="padding:22px 28px;margin-top:20px;display:flex;align-items:center;gap:26px">
 <div style="width:84px;height:84px;border-radius:24px;background:{GOLD};color:#1c1200;font-size:50px;font-weight:900;display:grid;place-items:center;flex:none">{l}</div>
 <div style="font-size:38px;font-weight:800;line-height:1.35">{html.escape(o)}</div></div>""" for l, o in zip("أبج", p["options"]))
-    body = f"""<img class=host src=abdullah_think.png style="height:560px">
+    body = f"""<img class=host src=dana_think.png style="height:560px">
 <div style="position:absolute;top:165px;right:64px;left:64px"><div style="font-size:32px;font-weight:800;color:{UP}">● رأيك يهمنا</div>
 <h2 class=g style="font-size:{fs}px;line-height:1.3">{q}</h2></div>
 <div style="position:absolute;top:520px;right:64px;width:620px">{opts}
@@ -255,7 +255,7 @@ def slide_video(rep, d, page, chip, ctx):
             rows += f"""<div class=card style="padding:{30+2*z}px 34px;margin-bottom:{24+z}px;display:flex;gap:28px;align-items:flex-start"><div class=n style="width:74px;height:74px;border-radius:22px;background:{GOLD};color:#1c1200;font-size:42px;font-weight:900;display:grid;place-items:center;flex:none">{k}</div>
 <div style="flex:1">{f'<div style="font-size:{(42 if big else 38)+z}px;font-weight:900;line-height:1.35;color:#ffe6a3">{e(h)}</div>' if h else ''}<div style="font-size:{(38 if big else 33)+z}px;font-weight:{700 if h else 800};line-height:1.55;margin-top:{6 if h else 0}px">{e(b)}</div></div></div>"""
         S.append(f"""<div style="position:absolute;top:160px;right:64px;left:64px"><h2 class=g style="font-size:54px;margin-bottom:28px">{'شنو تتعلم بالحلقة؟' if j == 0 else 'وبعد؟'}</h2>{rows}</div>""")
-    S.append(f"""<img class=host src=abdullah_phone.png style="height:640px"><div style="position:absolute;top:175px;right:64px;left:64px"><div style="font-size:32px;font-weight:800;color:{UP}">● الشرح الكامل بالفيديو</div><h1 class=g style="font-size:80px">شوف الحلقة<br>على يوتيوب</h1>
+    S.append(f"""<img class=host src=dana_phone.png style="height:640px"><div style="position:absolute;top:175px;right:64px;left:64px"><div style="font-size:32px;font-weight:800;color:{UP}">● الشرح الكامل بالفيديو</div><h1 class=g style="font-size:80px">شوف الحلقة<br>على يوتيوب</h1>
 <div class=card style="margin-top:34px;padding:30px 36px"><div style="font-size:38px;font-weight:900;text-wrap:balance">{e(v['title'])}</div><div class=n style="font-size:32px;font-weight:800;color:#ffe6a3;text-align:right;margin-top:10px">@GoldAnalyzerPro</div></div></div>
 <div style="position:absolute;top:690px;right:64px;width:520px"><div style="font-size:34px;font-weight:800;line-height:1.6">الرابط بوصف البوست.<br>اشترك وفعّل الجرس حتى توصلك الحلقة الجاية.</div>
 {f'<div class=card style="margin-top:28px;padding:26px 30px;border-right:8px solid {GOLD}"><div style="font-size:27px;font-weight:800;color:#ffe6a3">سؤال الحلقة</div><div style="font-size:33px;font-weight:800;line-height:1.5;margin-top:4px">{e(v["question"])}</div></div>' if v.get("question") and len(v["question"]) < 110 else ''}</div>""")

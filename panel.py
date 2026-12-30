@@ -192,12 +192,12 @@ def run_bg(mode):
 
 _POSE = {}
 def pose(name):
-    """صورة عبدالله مقصوصة ومصغرة للواجهة."""
+    """صورة دانة مقصوصة ومصغرة للواجهة."""
     if name not in ("think", "explain", "phone", "point", "warn", "thumb", "win", "cross"): return None
     if name not in _POSE:
         import io
         from PIL import Image
-        im = Image.open(POSES / f"abdullah_{name}.png").convert("RGBA"); im = im.crop(im.getbbox()); im.thumbnail((520, 640))
+        im = Image.open(POSES / f"dana_{name}.png").convert("RGBA"); im = im.crop(im.getbbox()); im.thumbnail((520, 640))
         b = io.BytesIO(); im.save(b, "PNG"); _POSE[name] = b.getvalue()
     return _POSE[name]
 

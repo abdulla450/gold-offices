@@ -6,7 +6,7 @@ from common import COMMON, OFF1, BAGHDAD, SITE, TELEGRAM, FOLLOW, PILL, DAYS, jr
 import mid
 
 e = html.escape
-STYLES = {1: "شريط عاجل", 2: "جريدة", 3: "عبدالله يشرح", 4: "لون الاتجاه", 5: "شارت وخبر"}
+STYLES = {1: "شريط عاجل", 2: "جريدة", 3: "دانة تشرح", 4: "لون الاتجاه", 5: "شارت وخبر"}
 EFFECT = {
  "الدولار": "الذهب مسعّر بالدولار. من يقوى الدولار غالباً ينضغط الذهب، ومن يضعف غالباً يتنفس.",
  "الفيدرالي والفائدة": "الذهب ما يعطي فائدة. توقع فائدة أعلى غالباً يضغط عليه، وتوقع تخفيضها غالباً يدعمه.",
@@ -88,8 +88,8 @@ h3{font-size:30px;font-weight:900;border-bottom:2px solid #1d1a14;padding-bottom
 <div class=two><div><h3>تفاصيل الخبر</h3><ul>{li(b)}</ul></div><div><h3>التأثير على الذهب</h3><p>{e(b['effect'])}</p><h3>من عدنا</h3><p>{e(b['mine'])}</p></div></div>
 <div class=ft><span>المصدر: {e(b['source'])}، والرابط بالوصف · محتوى تعليمي</span>{PILL}</div>""")
 
-def d3(b):   # عبدالله يشرح
-    pose = {"down": "abdullah_warn.png", "up": "abdullah_point.png"}.get(b["dir"], "abdullah_explain.png")
+def d3(b):   # دانة تشرح
+    pose = {"down": "dana_warn.png", "up": "dana_point.png"}.get(b["dir"], "dana_explain.png")
     return doc("""body{background:radial-gradient(ellipse 800px 600px at 85% 10%,#3a2c08,transparent 70%),#07090d;color:#fff}.w{position:absolute;top:56px;right:60px;left:60px}
 .ch{display:inline-block;border:2px solid #f5c75b88;color:#ffe6a3;border-radius:40px;padding:8px 26px;font-size:28px;font-weight:800}h1{font-size:98px;font-weight:900;line-height:1.1;margin-top:20px;background:linear-gradient(#fff3c0,#f5c75b 55%,#b8741c);-webkit-background-clip:text;color:transparent;padding-bottom:.15em}
 h2{font-size:38px;font-weight:700;color:#dfe4ee}.c{background:#ffffff10;border:1.5px solid #ffffff22;border-radius:28px;padding:24px 30px;margin-top:20px}.c small{display:block;font-size:26px;font-weight:800;color:#ffe6a3}.c p,.c li{font-size:30px;font-weight:700;line-height:1.5}
@@ -121,7 +121,7 @@ ul{list-style:none}.f{grid-column:1/-1}.ft{position:absolute;bottom:34px;right:6
 <div><small>التأثير على الذهب</small><p>{e(b['effect'])}</p></div><div><small>من عدنا</small><p>{e(b['mine'])}</p></div></div><div class=ft><span>شموع 15 دقيقة، بتوقيت بغداد · محتوى تعليمي، مو توصية</span>{PILL}</div>""")
 
 def slide(b, style): return [d1, d2, d3, d4, d5][style - 1](b)
-POSES = ["abdullah_warn.png", "abdullah_point.png", "abdullah_explain.png"]
+POSES = ["dana_warn.png", "dana_point.png", "dana_explain.png"]
 
 def caption(x, b, tail):
     return f"""📰 موجز خبر الذهب | {b['date']} · {b['time']} بغداد

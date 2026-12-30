@@ -91,7 +91,7 @@ def slides_morning(rep, d):
     chip = f"تحليل الصباح · {DAYS[d.weekday()]} {d:%d/%m}"
     S = []
     # 1) الغلاف
-    S.append(f"""<img class=host src=abdullah_point.png>
+    S.append(f"""<img class=host src=dana_point.png>
 <div style="position:absolute;top:190px;right:64px;width:620px">
  <div style="font-size:34px;font-weight:800;color:#22d06c">● الذهب اليوم</div>
  <h1 class=g style="margin-top:6px">شنو تكول<br>المؤشرات؟</h1>
@@ -162,7 +162,7 @@ def slides_morning(rep, d):
 <div style="font-size:34px;font-weight:900;margin:46px 0 18px">الأسواق المرتبطة (آخر يوم)</div>
 <div style="display:flex;gap:18px">{ims}</div></div>""")
     # 6) الختام
-    S.append(f"""<img class=host src=abdullah_thumb.png>
+    S.append(f"""<img class=host src=dana_thumb.png>
 <div style="position:absolute;top:230px;right:64px;width:600px">
 <h1 class=g>احفظ البوست</h1><div class=sub style="font-size:38px;margin-top:20px">وارجعلنا المسا 🌙<br>نشوف التحليل صح لو غلط، وبالأرقام.</div>
 <div class=card style="margin-top:50px;padding:30px 34px;font-size:30px;font-weight:700;line-height:1.7">
@@ -235,7 +235,7 @@ def slide_evening(morning, rep, ev, d, score):
     right, n = score
     vc = "#22d06c" if ev["verdict"].startswith("صح") else "#ff5470" if ev["verdict"].startswith("غلط") else "#c9b98a"
     tl = "، ".join(ev["touched"]) if ev["touched"] else "ما انلمس ولا مستوى"
-    pose = "abdullah_win.png" if ev["verdict"].startswith("صح") else "abdullah_think.png"
+    pose = "dana_win.png" if ev["verdict"].startswith("صح") else "dana_think.png"
     nxt = rep["events"][:2]
     nx = "".join(f'<div style="font-size:28px;font-weight:700;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">• <span class=n>{ev_time(e, True)}</span> {html.escape(ev_name(e["name"]))}</div>' for e in nxt) or '<div style="font-size:28px">• ماكو أخبار قوية</div>'
     body = f"""<img class=host src={pose} style="height:640px">
@@ -307,7 +307,7 @@ def main(mode):
         if out.exists(): shutil.rmtree(out)
         out.mkdir(parents=True)
         jwrite(out / "report.json", rep)
-        imgs = render(slides_morning(rep, d), out, ["abdullah_point.png", "abdullah_thumb.png"])
+        imgs = render(slides_morning(rep, d), out, ["dana_point.png", "dana_thumb.png"])
         cap = caption_morning(rep, d)
     elif mode in WEEKEND:
         import weekend, office5
@@ -321,7 +321,7 @@ def main(mode):
             pages, cap = mid.slide_video(rep, d, page, chip, ctx), mid.caption_video(rep, d, tail(), ctx)
         else:
             pages, cap = weekend.build(mode, rep, d, page, tail(), office5.sunday_poll(d) if mode == "sunpoll" else {})
-        imgs = render(pages, out, ["abdullah_think.png", "abdullah_thumb.png", "abdullah_cross.png", "abdullah_phone.png"])
+        imgs = render(pages, out, ["dana_think.png", "dana_thumb.png", "dana_cross.png", "dana_phone.png"])
     elif mode in ("noon", "afternoon"):
         out = day / MODES[mode][0]
         if out.exists(): shutil.rmtree(out)
@@ -329,7 +329,7 @@ def main(mode):
         jwrite(out / "report.json", rep)
         ctx = (jread(ROOT / "5 - التخطيط والاستطلاعات" / "الخطة.json", {}) or {}).get(str(d), {}).get(mode) or dict(kind="pulse")
         pages, cap = mid.build(mode, rep, d, page, tail(), ctx); kind = ctx["kind"]
-        imgs = render(pages, out, ["abdullah_think.png", "abdullah_phone.png", "abdullah_cross.png"])
+        imgs = render(pages, out, ["dana_think.png", "dana_phone.png", "dana_cross.png"])
     else:
         morning = jread(day / "صباح" / "report.json")
         if not morning:
@@ -339,7 +339,7 @@ def main(mode):
         out.mkdir(parents=True)
         ev = evening_data(morning, rep); score = ledger_update(d, ev)
         jwrite(out / "report.json", rep)
-        imgs = render(slide_evening(morning, rep, ev, d, score), out, ["abdullah_win.png", "abdullah_think.png"])
+        imgs = render(slide_evening(morning, rep, ev, d, score), out, ["dana_win.png", "dana_think.png"])
         cap = caption_evening(morning, rep, ev, d, score)
     (out / "نص البوست.txt").write_text(cap, encoding="utf-8")
     jwrite(out / "post.json", dict(mode=mode, date=str(d), images=imgs, caption=cap, status="جاهز للنشر", kind=kind, **({"video": ctx["video"]["title"]} if kind == "video" and isinstance(locals().get("ctx"), dict) and ctx.get("video") else {})))

@@ -111,9 +111,9 @@ def make_reel(out, imgs, cap):
     """فيديو 1080x1920: كل صورة فوق نسخة مغبشة مع زوم بطيء، صوت عراقي يقرا النقاط، موسيقى هادية، -16 LUFS، وبالآخر لمحة النهاية."""
     src = out / "_src"; src.mkdir(exist_ok=True)
     text = narration(cap); (src / "نص الصوت.txt").write_text(text, encoding="utf-8")
-    voice = src / "voice.wav"          # صوت Orus من Gemini، نفس صوت فيديوهات القناة (اختيار المستخدم)
+    voice = src / "voice.wav"          # صوت دانة: Sulafat من Gemini، بدون تغيير سرعة (اختيار المستخدم 30/12/2026)
     if not voice.exists():
-        r = subprocess.run([sys.executable, GEMINI_TTS, "say", text, "--voice", "Orus", "--style", "confident, warm teacher, lively on questions and numbers", "--out", str(voice)],
+        r = subprocess.run([sys.executable, GEMINI_TTS, "say", text, "--voice", "Sulafat", "--style", "warm, smooth, playful smile, clear studio voice, unhurried", "--out", str(voice)],
                            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, **NOWIN)
         if r.returncode or not voice.exists(): raise SystemExit("صوت Gemini ما انسوى (يمكن خلص الحد المجاني اليومي): " + (r.stderr or r.stdout or "")[-200:])
     V, n, X = dur(voice), len(imgs), 0.5
@@ -206,7 +206,7 @@ def render(key, ctx, d):
     out = folder(key, d)
     if out.exists(): shutil.rmtree(out)
     out.mkdir(parents=True)
-    imgs = office2.render(pages, out, ["abdullah_think.png", "abdullah_phone.png", "abdullah_cross.png", "abdullah_thumb.png"])
+    imgs = office2.render(pages, out, ["dana_think.png", "dana_phone.png", "dana_cross.png", "dana_thumb.png"])
     jwrite(out / "post.json", dict(mode="extra", date=str(d), images=imgs, caption=cap, status="جاهز للنشر", kind=k, **({"video": ctx["video"]["title"]} if k == "video" else {})))
     if k == "poll":
         import office5

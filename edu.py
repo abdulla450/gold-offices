@@ -9,7 +9,7 @@ from mid import UP, GOLD
 DONE = ROOT / "5 - التخطيط والاستطلاعات" / "معلومات الدروس.json"
 HOST = 470
 GAP = 100            # دقيقة: بوست تعليمي أحدث من هذا يعني الموعد معبّى
-POSES = ["abdullah_point.png", "abdullah_think.png", "abdullah_explain.png", "abdullah_thumb.png", "abdullah_phone.png"]
+POSES = ["dana_point.png", "dana_think.png", "dana_explain.png", "dana_thumb.png", "dana_phone.png"]
 PRE = {"إضافي": "extra-", "تلكرام": "tg-", "تنبيهات": "alert-", "شورت": "short-", "بوستاتي": "own-"}
 
 def recent():
@@ -85,6 +85,8 @@ def main():
     st = settings()
     if not (st["edu3"]["on"] and st["auto_publish"]): return
     if recent() < GAP: return print("الموعد معبّى")
+    import series                                          # بالتبديل: سلسلة دانة، بعدها معلومة من درس
+    if series.ITEMS and (jread(series.STATE, {}) or {}).get("at", "") <= (jread(DONE, {}) or {}).get("at", ""): return series.main()
     got, done = pick()
     if not got: return log("المكتب 6", "ماكو معلومة تعليمية جاهزة")
     x = got[0]; key = f"{now():%H%M%S}"; make(OFF2 / str(now().date()) / "إضافي" / key, x, len(done))
