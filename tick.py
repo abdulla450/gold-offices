@@ -13,7 +13,7 @@ HEAVY = {"run_all.py", "shortd.py", "appreels.py", "office6.py", "tt.py", "owner
 
 def jobs(st):
     """[(الاسم، الأمر، الوقت أو None، كل كم دقيقة، الإزاحة، المهلة بالثواني)] بترتيب التشغيل."""
-    first = [("web", ["web.py"], None, 5, 0, 300), ("owner", ["owner.py", "poll"], None, 5, 0, 1500)]
+    first = [("control", ["control.py"], None, 5, 0, 60), ("web", ["web.py"], None, 5, 0, 300), ("owner", ["owner.py", "poll"], None, 5, 0, 1500)]
     if st["alerts"]["on"]: first.append(("alerts", ["alerts.py"], None, 5, 0, 600))
     if st["alerts"]["on"]: first.append(("events", ["events.py"], None, 5, 0, 300))
     if st["tg_news"]["on"]: first.append(("tgnews", ["tgnews.py"], None, int(st["tg_news"]["every"]), 2, 300))
@@ -82,7 +82,7 @@ def run():
         except subprocess.TimeoutExpired: log("السحابة", f"فشل {name}: طوّل أكثر من {limit // 60} دقيقة")
         ran.append(name)
     clean(state); jwrite(STATE, state)
-    if set(ran) - {"web", "owner", "alerts", "events"}: log("السحابة", "شغلت: " + "، ".join(ran))      # الروتيني كل 5 دقايق ما نكتبه حتى ما يكبر السجل
+    if set(ran) - {"web", "owner", "alerts", "events", "control", "watchdog"}: log("السحابة", "شغلت: " + "، ".join(ran))      # الروتيني كل 5 دقايق ما نكتبه حتى ما يكبر السجل
     try: subprocess.run([sys.executable, "watch.py"], cwd=CODE, env=env, capture_output=True, timeout=90)      # تطبيق المتابعة
     except Exception as e: log("السحابة", f"تطبيق المتابعة ما تحدث: {type(e).__name__}")
     print("ran:", ", ".join(ran) or "-")

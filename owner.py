@@ -344,6 +344,10 @@ def weekly_text():
         lines.append(fail_str)
     if queues_str:
         lines.append(queues_str)
+    try:      # شنو تعلمنا من ريل السعر (متوسط المشاهدات، وبين القوسين عدد المرات)
+        import pricereel
+        if (settings().get("price_looks") or {}).get("on") and (lt := pricereel.learned_text()): lines += ["", "📈 " + lt.replace("\n", "\n📈 ")]
+    except Exception: pass
     lines.append("")
     lines.append(tip)
 

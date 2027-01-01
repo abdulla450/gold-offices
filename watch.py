@@ -94,7 +94,12 @@ def build():
     return dict(v=1, at=int(now().timestamp()), gold=dict(price=round((F["bid"] + F["ask"]) / 2, 2) if F.get("bid") else None, at=F.get("gmtTime"), bias=B.get("bias"), confidence=B.get("confidence"),
                 spark=[b[4] for b in ((F.get("tf") or {}).get("M15") or [])[-96:]]), problems=prob, posts=P[:60], next=up, events=econ(), offices=[dict(k=k, name=n, level=l, text=t) for k, n, l, t in off],
                 week=res.get("published") or {}, views=(res.get("facebook") or {}).get("views"), followers=[dict(date=d, n=v.get("followers")) for d, v in sorted(hist.items())][-14:],
-                best=[dict(date=b["date"], views=b.get("views"), link=b.get("link")) for b in res.get("best") or []], log=[x[:200] for x in reversed(lg)])
+                best=[dict(date=b["date"], views=b.get("views"), link=b.get("link")) for b in res.get("best") or []], log=[x[:200] for x in reversed(lg)], controls=ctl())
+
+def ctl():
+    try:
+        import control; return control.current()
+    except Exception: return {}
 
 def push(s):
     if not office3.TG_READY: return

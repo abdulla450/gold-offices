@@ -7,7 +7,8 @@ import pathlib
 import subprocess
 import tempfile
 import shutil
-from common import ROOT, OFF2, COMMON, P, jread, jwrite, log, now, settings
+import datetime as dt
+from common import ROOT, OFF2, OFF3, COMMON, P, jread, jwrite, log, now, settings
 
 MODE = "short-سعر"
 
@@ -34,6 +35,49 @@ def work():
 
 def folder(d=None):
     return OFF2 / str(d or now().date()) / "شورت" / "سعر"
+
+LOOKS, HOOKS = (1, 2, 3, 4, 5), (1, 2, 3, 4)      # looks.py و daily.HOOKS بعدة الريل
+LOOK_NAMES = {1: "الليلي", 2: "الذهبي الفاتح", 3: "الأسود المضيء", 4: "الجريدة", 5: "الزمردي"}
+HOOK_NAMES = {1: "خبر", 2: "خمّن", 3: "جواب امبارح", 4: "لا تضغط!"}
+
+def learned_text():
+    r = learned(); L = []
+    for key, names, title in (("look", LOOK_NAMES, "أشكال ريل السعر"), ("hook", HOOK_NAMES, "جمل الافتتاح")):
+        if r[key]: L.append(title + ": " + "، ".join(f"{names.get(k, k)} {v[0]} ({v[1]})" for k, v in sorted(r[key].items(), key=lambda x: -x[1][0])))
+    return "\n".join(L)
+
+def history():
+    """ريلات السعر اللي انتشرت: [(التاريخ، الشكل، الجملة، المشاهدات أو None)] من الأقدم."""
+    views = {r.get("id"): r.get("views") for r in (jread(OFF3 / "آخر متابعة.json", {}) or {}).get("posts", []) if not r.get("error")}
+    out = []
+    for f in sorted(OFF2.glob("*/شورت/سعر/post.json")):
+        j = jread(f, {}) or {}
+        if j.get("fb_post_id"): out.append((f.parts[-4], int(j.get("look") or 1), int(j.get("hook") or 1), views.get(j["fb_post_id"])))
+    return out
+
+def pick(day=None):
+    """يختار شكل اليوم وجملته: كل واحد ياخذ فرصتين أول، بعدين الأقوى بالمشاهدات أغلب الأيام، ومرة من كل 3 أقل واحد انجرب. الشكل ما يتكرر يومين ورا بعض."""
+    if not (settings().get("price_looks") or {}).get("on"): return 1, 1
+    day = str(day or now().date()); H = [h for h in history() if h[0] < day]; seed = sum(map(ord, day))
+    def one(arms, idx, avoid):
+        used = {a: [h for h in H if h[idx] == a] for a in arms}
+        seen = {a: [h[3] for h in used[a] if h[3] is not None and h[0] < str(now().date() - dt.timedelta(days=1))] for a in arms}
+        ok = [a for a in arms if a != avoid] or list(arms)
+        new = [a for a in ok if len(seen[a]) < 2]
+        if new: return min(new, key=lambda a: (len(used[a]), (a + seed) % len(arms)))
+        if seed % 3 == 0: return min(ok, key=lambda a: (max((h[0] for h in used[a]), default=""), a))
+        return max(ok, key=lambda a: (sum(seen[a]) / len(seen[a]), -a))
+    last = H[-1] if H else (None, None, None, None)
+    return one(LOOKS, 1, last[1]), one(HOOKS, 2, None)
+
+def learned():
+    """متوسط مشاهدات كل شكل وجملة، للتقرير الأسبوعي."""
+    H = [h for h in history() if h[3] is not None]; r = {}
+    for idx, name in ((1, "look"), (2, "hook")):
+        g = {}
+        for h in H: g.setdefault(h[idx], []).append(h[3])
+        r[name] = {k: (round(sum(v) / len(v)), len(v)) for k, v in sorted(g.items())}
+    return r
 
 def prepare(force=False):
     if now().weekday() >= 5 and not force:
@@ -65,6 +109,7 @@ def prepare(force=False):
     outro = P("OUTRO", r"C:\Users\user\alatabi1\Desktop\youtube channal\لمحة نهاية الفيديو\لمحة النهاية 9x16.mp4")
     gemini_tts = P("GEMINI_TTS", str(pathlib.Path.home() / ".claude/skills/gemini-tts/scripts/gemini_tts.py"))
     history_path = COMMON / "gold_history.json"
+    look, hook = pick(); env["PR_LOOK"], env["PR_HOOK"] = str(look), str(hook)
     
     cmd = [
         sys.executable, "daily.py", "make",
@@ -133,10 +178,11 @@ def prepare(force=False):
         title="سعر الذهب اليوم",
         status="جاهز للنشر",
         date=str(now().date()),
-        allow_repeat=True
+        allow_repeat=True,
+        look=look, hook=hook
     )
     jwrite(post_file, post_data)
-    log("ريل السعر", "ريل السعر جاهز")
+    log("ريل السعر", f"ريل السعر جاهز (الشكل {look}، الجملة {hook})")
     try:      # ستوري السعر من نفس الأرقام (إذا الستوريات شغالة)
         if (settings().get("stories") or {}).get("on") and today_json.exists():
             import json, storymake, stories
@@ -191,6 +237,8 @@ if __name__ == "__main__":
     cmd = args[0] if args else "prepare"
     if cmd == "force":
         prepare(force=True)
+    elif cmd == "pick":
+        print("الشكل، الجملة:", pick(), "| المتعلَّم:", learned())
     elif cmd == "where":
         k = kit()
         print(f"Kit: {k} (Exists: {k.exists()})")
