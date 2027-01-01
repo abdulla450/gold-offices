@@ -12,6 +12,7 @@ import stories
 import storyday
 import edu
 import myth
+import phrases
 
 BOX = ROOT / "11 - الستوريات"
 OUT = BOX / "اليومي"
@@ -59,7 +60,7 @@ def make_tip(st):
         st["tip_i"] = (idx + 1) % len(T)
         title = pts.get("title") if isinstance(pts, dict) and pts.get("title") else (chunk[0][0] if chunk and chunk[0][0] else "معلومة مهمة")
         points = [f"{h}: {t}" if h else t for h, t in chunk][:2]
-        return ("tip", dict(label="معلومة من درس", title=title, points=points), title)
+        return ("tip", dict(label="معلومة من درس", title=title, points=points, punch=phrases.pick("edu", "story")), title)
     except Exception:
         return None
 
@@ -73,7 +74,7 @@ def make_tip2(st):
         st["tip_i"] = (idx + 1) % len(T)
         title = pts.get("title") if isinstance(pts, dict) and pts.get("title") else (chunk[0][0] if chunk and chunk[0][0] else "معلومة مهمة")
         points = [f"{h}: {t}" if h else t for h, t in chunk][:2]
-        return ("tip", dict(label="لا تضغط! قبل ما تعرف هاي", title=title, points=points), title)
+        return ("tip", dict(label="لا تضغط! قبل ما تعرف هاي", title=title, points=points, punch=phrases.pick("edu", "story")), title)
     except Exception:
         return None
 
@@ -135,7 +136,7 @@ def make_reel(st):
         label="ريل جديد بصفحتنا",
         title="دروس ذهب قصيرة بدقيقة",
         points=["كل يوم ريل جديد: درس أو سعر الذهب", "ادخل على الصفحة وشوف آخر ريل"],
-        punch="تابعنا حتى يوصلك"
+        punch=phrases.pick("edu", "story")
     ), "دروس ذهب قصيرة بدقيقة")
 
 def make_invite(st):

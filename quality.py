@@ -32,6 +32,11 @@ def review(mode, post, folder):
         issues.append(f"وعد أرباح: «{m.group(0)}»"); break
     if is_ad(mode, post) and cap and not RISK_RE.search(cap):
         post["caption"] = cap + "\n\n" + RISK_LINE; fixes.append("ضفت تحذير المخاطر")
+    if cap and not post.get("phrase") and not mode.startswith("own-") and not re.search(r"^👇", post["caption"], re.M):      # جملة تفاعل بالدور حسب نوع البوست
+        try:
+            import phrases
+            post["caption"] = phrases.add_end(post["caption"], phrases.ctx_of(mode, post), video=bool(post.get("video") or post.get("reel") or mode.startswith("short-"))); post["phrase"] = True; fixes.append("ضفت جملة تفاعل")
+        except Exception as e: log("الجودة", f"جملة التفاعل ما انضافت: {e}")
     for name in post.get("images") or []:
         f = folder / name
         if not f.exists() or f.stat().st_size < 5000: issues.append(f"الصورة {name} مفقودة أو تالفة"); continue

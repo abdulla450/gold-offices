@@ -39,6 +39,9 @@ def make(force=False):
     import owner, office3
     key = owner.new_own_key(owner.load_state()); folder = office3.post_dir(f"own-{key}", n.date()); folder.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    try:
+        import phrases; env["MYTH_PRE"] = phrases.pick("myth", "pre")      # جملة قبل الكشف بالدور
+    except Exception: pass
     if "HYPERFRAMES" not in env and sys.platform != "win32": env["HYPERFRAMES"] = "npx|--yes|hyperframes@0.10.70"
     ch = P("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")
     if ch: env["CHROME"] = str(ch)
