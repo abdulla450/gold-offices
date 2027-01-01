@@ -48,7 +48,7 @@ def jobs(st):
         last.append(("stories", ["stories.py", "run"], None, 10, 5, 600)); daily.append(("stories-bot", ["stories.py", "bot"], sr.get("bot_time", "18:00"), 0, 0, 300))
         daily += [("story-am", ["storyday.py", "am"], sr.get("am_time", "09:30"), 0, 0, 300), ("story-pm", ["storyday.py", "pm"], sr.get("pm_time", "21:30"), 0, 0, 300)]      # ستوري سعر المثقال: الصبح كل يوم، والمسا بأيام السوق
     if st.get("share_tiktok", True) or st.get("share_instagram", True): last.append(("tt", ["tt.py", "queue"], None, 120, 20, 900))
-    last += [("radar", ["radar.py"], None, 30, 10, 660), ("brain", ["brain.py"], None, 30, 15, 300), ("health", ["health.py"], None, 60, 25, 300), ("watchdog", ["watchdog.py"], None, 15, 7, 120)]
+    last += [("radar", ["radar.py"], None, 30, 10, 660), ("brain", ["brain.py"], None, 30, 15, 300), ("health", ["health.py"], None, 60, 25, 300), ("watchdog", ["watchdog.py"], None, 15, 7, 120), ("comments", ["office3.py", "comments"], None, 30, 12, 300)]
     return first + sorted(daily, key=lambda j: j[2].zfill(5)) + last
 
 def slot(job, n):
@@ -82,7 +82,7 @@ def run():
         except subprocess.TimeoutExpired: log("السحابة", f"فشل {name}: طوّل أكثر من {limit // 60} دقيقة")
         ran.append(name)
     clean(state); jwrite(STATE, state)
-    if set(ran) - {"web", "owner", "alerts", "events", "control", "watchdog"}: log("السحابة", "شغلت: " + "، ".join(ran))      # الروتيني كل 5 دقايق ما نكتبه حتى ما يكبر السجل
+    if set(ran) - {"web", "owner", "alerts", "events", "control", "watchdog", "comments"}: log("السحابة", "شغلت: " + "، ".join(ran))      # الروتيني كل 5 دقايق ما نكتبه حتى ما يكبر السجل
     try: subprocess.run([sys.executable, "watch.py"], cwd=CODE, env=env, capture_output=True, timeout=90)      # تطبيق المتابعة
     except Exception as e: log("السحابة", f"تطبيق المتابعة ما تحدث: {type(e).__name__}")
     print("ran:", ", ".join(ran) or "-")

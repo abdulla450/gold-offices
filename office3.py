@@ -694,8 +694,36 @@ def report(pg, rows, comments, hist):
     (OFF3 / "تقرير المتابعة.md").write_text("\n".join(L), encoding="utf-8")
     print("\n".join(L))
 
+def quick_comments(days=7):
+    """فحص سريع كل نص ساعة: تعليقات جديدة على كل بوستات الصفحة (حتى الريلز اللي نزلت من جلسات ثانية)، حتى البوت يدز مسودة الرد بسرعة."""
+    if not (TOKEN and PAGE): return 0
+    seen = set(jread(OFF3 / "تعليقات مقروءة.json", [])); since = now() - dt.timedelta(days=days); new = []
+    reg = {x["id"]: x for x in jread(OFF3 / "المنشورات.json", []) or []}
+    try: posts = call("GET", f"{PAGE}/published_posts", {"fields": "id,created_time,message", "since": int(since.timestamp()), "limit": 50}).get("data", [])
+    except FBError as e: log("المكتب 3", f"فحص التعليقات: {str(e)[:120]}"); return 0
+    for p in posts:
+        try: cs = call("GET", f"{p['id']}/comments", {"fields": "id,message,from,created_time,comment_count", "filter": "stream", "limit": 100}).get("data", [])
+        except FBError: continue
+        r = reg.get(p["id"]); label = f"{r['date']} {LABELS.get(r['mode'], r['mode'])}" if r else (p.get("created_time", "")[:10] + " " + (p.get("message") or "ريل").split("\n")[0][:40])
+        for c in cs:
+            if c["id"] in seen: continue
+            seen.add(c["id"])
+            if str((c.get("from") or {}).get("id", "")) == str(PAGE): continue      # ردود الصفحة نفسها
+            new.append(dict(id=c["id"], post_id=p["id"], post=label, who=(c.get("from") or {}).get("name", "متابع"), text=c.get("message", ""),
+                            time=c.get("created_time", "")[:16].replace("T", " "), replied=c.get("comment_count", 0) > 0))
+    jwrite(OFF3 / "تعليقات مقروءة.json", sorted(seen))
+    if new:
+        jwrite(OFF3 / "كل التعليقات.json", (new + (jread(OFF3 / "كل التعليقات.json", []) or []))[:500])
+        try:
+            import health; health.comments(maxnew=5)      # مسودة رد من Gemini، والبوت يدزها ويه ✅ (ما ينشر بدون موافقة)
+        except Exception as e: log("المكتب 3", f"مسودة الرد: {type(e).__name__}")
+        log("المكتب 3", f"فحص التعليقات: {len(new)} تعليق جديد")
+    return len(new)
+
 if __name__ == "__main__":
     a = sys.argv[1:] or ["track"]
+    if a[0] == "comments":
+        print(quick_comments()); sys.exit(0)
     if a[0] == "publish":
         publish(a[1] if len(a) > 1 else "morning")
     elif a[0] == "publish_ig":

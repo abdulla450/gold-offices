@@ -175,6 +175,14 @@ def tt_done(mode, ppath, post, pid, r):
     log("المكتب 3", f"انتشر بالتيك توك بوست {mode}" + (" (فيديو)" if post.get("tt_video") else "") + f": {r.get('externalLink') or pid}")
     print("انتشر بالتيك توك:", r.get("externalLink") or pid)
 
+YT_FOOTER = """——————————
+🌐 موقع برنامج محلل الذهب: https://gold-analyzer-pro.pages.dev
+🤖 روبوتاتي ومؤشراتي على سوق MQL5: https://www.mql5.com/en/users/abdmoh94m/seller
+📢 تابع قناتنا على التلغرام: https://t.me/goldanalyzerpro
+💬 تلغرام للتواصل: https://t.me/Gold_ap2
+
+⚠️ تنبيه المخاطر: التداول بالذهب والفوركس فيه مخاطرة عالية وقد تخسر رأس مالك بالكامل. هذا الفيديو تعليمي فقط وليس نصيحة استثمارية. النتائج السابقة لا تضمن النتائج المستقبلية."""      # ذيل وصف كل فيديو يوتيوب (قاعدة المستخدم)
+
 def publish_yt(mode, d=None):
     """ريل فيديو عمودي -> يوتيوب شورتس بقناة محلل الذهب عن طريق Buffer."""
     d = d or now().date(); folder = office3.post_dir(mode, d); ppath = folder / "post.json"; post = jread(ppath)
@@ -185,7 +193,9 @@ def publish_yt(mode, d=None):
     vid = upload_file(folder / office3.vfile(post))
     yt = {"type": "short", "title": (post.get("yt_title") or post.get("title") or "محلل الذهب برو")[:100], "categoryId": "27",
           "privacy": "public", "madeForKids": False, "isAiGenerated": True, "notifySubscribers": True}
-    inp = {"channelId": YT, "schedulingType": "automatic", "mode": "shareNow", "text": text(post.get("caption", ""), 4900),
+    cap = re.sub(r"\n*📢 تابع قناتنا على التلكرام:[^\n]*", "", post.get("caption", "")).strip()      # الذيل الثابت بيه التلكرام
+    if "gold-analyzer-pro.pages.dev" not in cap: cap = cap + "\n\n" + YT_FOOTER
+    inp = {"channelId": YT, "schedulingType": "automatic", "mode": "shareNow", "text": text(cap, 4900),
            "assets": [{"video": {"id": vid}}], "metadata": {"youtube": yt}, "source": "gold-offices"}
     res = gql(POST, {"input": inp}).get("createPost", {})
     if res.get("__typename") != "PostActionSuccess": raise TTError(res.get("message", "خطأ في النشر"))

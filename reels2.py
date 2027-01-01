@@ -73,6 +73,9 @@ def src_price():
         import pricereel, office3
         f = pricereel.folder()
         if now().weekday() >= 5 or not (f / "post.json").exists() or posted(f)[0]: return False, ""
+        if os.environ.get("GO_NO_YT") != "1":      # موعد عليه youtube: ريل السعر يروح شورتس هم
+            pj = jread(f / "post.json", {}) or {}
+            if not pj.get("youtube"): pj.update(youtube=True, yt_title=pj.get("title") or "سعر الذهب اليوم"); jwrite(f / "post.json", pj)
         office3.publish(pricereel.MODE)
     except (Exception, SystemExit) as e: log("الريلين", f"ريل السعر: {str(e)[:150]}")
     import pricereel
@@ -95,11 +98,13 @@ def run(t):
     if slot.get("source") == "price":      # موعد ريل السعر: إذا ما جاهز (عطلة، سعر قديم، الصوت غلط) ينزل درس بمكانه
         ok, title = src_price()
         if ok:
-            st["log"] = (st.get("log", []) + [dict(at=now().strftime("%Y-%m-%d %H:%M"), slot=t, kind="price", source="ريل السعر", title=title, youtube=False)])[-60:]
+            st["log"] = (st.get("log", []) + [dict(at=now().strftime("%Y-%m-%d %H:%M"), slot=t, kind="price", source="ريل السعر", title=title, youtube=bool(slot.get("youtube")))])[-60:]
             jwrite(STATE, st); log("الريلين", f"موعد {t}: ريل السعر"); print("انتشر: ريل السعر"); return
         if slot.get("only"): return log("الريلين", f"موعد {t}: ريل السعر مو جاهز، والبديل موقف بطلب المستخدم")
         kind = "lesson"
-    for k, name, fn in order(kind, st):
+    srcs = [L[0]] if slot.get("source") == "short" else order(kind, st)      # "short": دروس الشورت الجاهزة بس (الكولاج والإعلانات موقوفة بطلب المستخدم)
+    if slot.get("source") == "short": kind = "lesson"
+    for k, name, fn in srcs:
         ok, title = fn()
         if ok:
             st = jread(STATE, {}) or {}; st["n"] = st.get("n", 0) + 1; st[k] = st.get(k, 0) + 1
@@ -117,7 +122,8 @@ def status():
     print("الخطة:", "شغالة" if p.get("on") else "مطفية", "| انتشر لحد هسه:", c["n"])
     for at, s in sorted(out, key=lambda x: x[0]):
         if s.get("source", "auto") == "off": print(f"{at:%m-%d %H:%M} | محجوز (مو من هذا الموزع)"); continue
-        if s.get("source") == "price" and at.weekday() < 5: print(f"{at:%m-%d %H:%M} | ريل سعر الذهب (وإذا ما جاهز: درس) | يوتيوب: لا"); continue
+        if s.get("source") == "price" and at.weekday() < 5: print(f"{at:%m-%d %H:%M} | ريل سعر الذهب | يوتيوب: {'إي' if s.get('youtube') else 'لا'}"); continue
+        if s.get("source") == "short": print(f"{at:%m-%d %H:%M} | شورت درس جاهز | يوتيوب: {'إي' if s.get('youtube') else 'لا'}"); continue
         k = "lesson" if s.get("source") == "price" else kind_at(c["n"]); first = order(k, c)[0]
         print(f"{at:%m-%d %H:%M} | {'تعليمي' if k == 'lesson' else 'إعلاني'} | أول مصدر: {first[1]} | يوتيوب: {'إي' if s.get('youtube') else 'لا'}")
         c["n"] += 1; c[k] += 1
