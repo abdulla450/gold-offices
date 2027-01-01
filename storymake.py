@@ -255,3 +255,34 @@ def mithqal(today, out):
     if not out.exists() or out.stat().st_size < 30 * 1024:
         return None
     return out
+
+def card(kind, data, out):
+    if kind == "tip":
+        data = fit(dict(data), "tip")
+        if not data.get("date_text"):
+            data["date_text"] = date_text()
+    elif kind == "quiz":
+        data = dict(data)
+        if not data.get("date_text"):
+            data["date_text"] = date_text()
+
+    w = get_kit_work()
+    old_cwd = os.getcwd()
+    sys.path.insert(0, str(w))
+    
+    try:
+        os.environ["CHROME"] = str(P("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe"))
+        os.chdir(str(w))
+        import story
+        story.render(kind, dict(data), str(out))
+    except Exception as e:
+        log("الستوريات", f"فشل رندر ستوري ({kind}): {e}")
+        return None
+    finally:
+        os.chdir(old_cwd)
+        if str(w) in sys.path:
+            sys.path.remove(str(w))
+            
+    if not out.exists() or out.stat().st_size < 30 * 1024:
+        return None
+    return out
