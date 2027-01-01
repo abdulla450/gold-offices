@@ -48,7 +48,7 @@ def jobs(st):
         last.append(("stories", ["stories.py", "run"], None, 10, 5, 600)); daily.append(("stories-bot", ["stories.py", "bot"], sr.get("bot_time", "18:00"), 0, 0, 300))
         daily += [("story-am", ["storyday.py", "am"], sr.get("am_time", "09:30"), 0, 0, 300), ("story-pm", ["storyday.py", "pm"], sr.get("pm_time", "21:30"), 0, 0, 300)]      # ستوري سعر المثقال: الصبح كل يوم، والمسا بأيام السوق
     if st.get("share_tiktok", True) or st.get("share_instagram", True): last.append(("tt", ["tt.py", "queue"], None, 120, 20, 900))
-    last += [("radar", ["radar.py"], None, 30, 10, 660), ("brain", ["brain.py"], None, 30, 15, 300), ("health", ["health.py"], None, 60, 25, 300)]
+    last += [("radar", ["radar.py"], None, 30, 10, 660), ("brain", ["brain.py"], None, 30, 15, 300), ("health", ["health.py"], None, 60, 25, 300), ("watchdog", ["watchdog.py"], None, 15, 7, 120)]
     return first + sorted(daily, key=lambda j: j[2].zfill(5)) + last
 
 def slot(job, n):

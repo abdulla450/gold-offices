@@ -308,7 +308,7 @@ def weekly_text():
 
     sort_log = jread(OFF3 / "سجل الفرز.json", []) or []
     since_d = str(now().date() - dt.timedelta(days=7))
-    failures = [x for x in sort_log if x.get("status") == "فشل" and x.get("date", "") >= since_d]
+    failures = [x for x in sort_log if str(x.get("status", "")).startswith("فشل") and x.get("date", "") >= since_d]
     fail_str = f"⚠️ منشورات فاشلة آخر أسبوع: {len(failures)}" if failures else ""
 
     tt_wait = len(jread(OFF3 / "التيك توك بالانتظار.json", []) or [])

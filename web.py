@@ -30,7 +30,11 @@ def market_open(t=None):
     return not (w == 5 or (w == 4 and h >= 17) or (w == 6 and h < 18) or h == 17)
 
 def yahoo(sym, interval, rng):
-    u = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval={interval}"; r = get(f"{u}&range={rng}")["chart"]["result"][0]
+    try: return _yahoo("query1", sym, interval, rng)
+    except Exception: return _yahoo("query2", sym, interval, rng)      # الخادم الثاني لياهو قبل ما نستسلم
+
+def _yahoo(host, sym, interval, rng):
+    u = f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval={interval}"; r = get(f"{u}&range={rng}")["chart"]["result"][0]
     if not r.get("timestamp"):      # ياهو يرجّع الفترات القصيرة فارغة أحياناً (30/12/2026): فترة أطول تجاوب
         r = get(f"{u}&range={'7d' if interval == '1m' else '1mo'}")["chart"]["result"][0]
     q = r["indicators"]["quote"][0]
@@ -57,13 +61,20 @@ def build(cut=None):
     for tf, st in STEP.items():
         B = {b[0]: b for b in H.get("tf", {}).get(tf, [])}; B.update({b[0]: b for b in F.get("tf", {}).get(tf, [])})
         base[tf] = [B[k] for k in sorted(B) if end is None or k + st <= end]
-    y1 = [(srv(t), *r) for t, *r in yahoo("GC=F", "1m", "5d")]; y60 = [(srv(t), *r) for t, *r in yahoo("GC=F", "1h", "60d")]
-    last = base["M1"][-1][0] if base["M1"] else 0; diff = None
-    for new, old in ((y1, base["M1"]), (y60, base["H1"])):      # الفرق بين العقود وسعر الوسيط بنفس الدقيقة
+    only_spot = False
+    try: y1 = [(srv(t), *r) for t, *r in yahoo("GC=F", "1m", "5d")]; y60 = [(srv(t), *r) for t, *r in yahoo("GC=F", "1h", "60d")]
+    except Exception:
+        s = spot() if MT5 == WEB else None      # بالسحابة: ياهو عطلان، نكمّل بالسعر الفوري بس حتى ريل السعر ما يفوت
+        if s is None: raise
+        only_spot = True; y1 = [(int(srv(t0)) // 60 * 60, s, s, s, s)]; y60 = []
+        B = jread(WEB / "بديل السعر.json", {}) or {}
+        if t0 - B.get("at", 0) > 3600: log("البديل", "ياهو ما جاوب، كملت بالسعر الفوري بس"); (WEB / "بديل السعر.json").write_text(json.dumps(dict(at=t0)), encoding="utf-8")
+    last = base["M1"][-1][0] if base["M1"] else 0; diff = 0 if only_spot else None
+    for new, old in (() if only_spot else ((y1, base["M1"]), (y60, base["H1"]))):      # الفرق بين العقود وسعر الوسيط بنفس الدقيقة
         O = {b[0]: b[4] for b in old}; d = [O[t] - c for t, _, _, _, c in new if t in O][-300:]
         if len(d) >= 5: diff = statistics.median(d); break
     s = spot() if opened else None
-    if MT5 == WEB:      # بالسحابة ماكو وسيط: السعر يكمّل نفسه، والفرق نحسبه من عينات السعر الفوري حتى ما ينحرف ويه الأيام
+    if MT5 == WEB and not only_spot:      # بالسحابة ماكو وسيط: السعر يكمّل نفسه، والفرق نحسبه من عينات السعر الفوري حتى ما ينحرف ويه الأيام
         last -= 1800; now_m = int(srv(t0)) // 60 * 60; L = jread(WEB / "عينات السعر.json", []) or []
         if s is not None: L = [x for x in L if x[0] != now_m and x[0] > now_m - 3 * 86400] + [[now_m, s]]; WEB.mkdir(parents=True, exist_ok=True); (WEB / "عينات السعر.json").write_text(json.dumps(L), encoding="utf-8")
         C = {t: c for t, _, _, _, c in y1}; d = [p - C[t] for t, p in L if t in C][-30:]
