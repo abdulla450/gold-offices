@@ -7,7 +7,7 @@ from common import ROOT, OFF2, jread, jwrite, log, now, settings, P
 
 OFF = ROOT / "13 - ريل حقيقة لو خرافة"; STATE = OFF / "الحالة.json"; NAME = "ريل حقيقة لو خرافة"
 
-def conf(): return dict(dict(on=True, day=4, time="21:00", outro=True, slot="13:30"), **(settings().get("myth") or {}))
+def conf(): return dict(dict(on=True, day=4, time="21:00", outro=False, slot="13:30"), **(settings().get("myth") or {}))
 
 def kit():
     a = pathlib.Path(P("MYTH_KIT", r"C:\Users\user\New folder\MythReel"))

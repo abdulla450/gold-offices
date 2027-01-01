@@ -69,7 +69,7 @@ DEFAULTS = dict(
     alerts=dict(on=True, move=True, econ=True, pre=True, news=True, news_style=0, level="mid", max=4, news_max=6),   # التنبيهات العاجلة
     tg_news=dict(on=True, every=30),      # خبر ذهب كل نص ساعة على التلكرام فقط
     watchdog=dict(on=True),     # منبه الأعطال: رسالة للبوت لكل عطل أو بوست ما نزل (watchdog.py)
-    myth=dict(on=True, day=4, time="21:00", outro=True, slot="13:30"),      # ريل «حقيقة لو خرافة؟» الأسبوعي (myth.py): ينبني الجمعة وينشر بس بموافقة البوت
+    myth=dict(on=True, day=4, time="21:00", outro=False, slot="13:30"),      # ريل «حقيقة لو خرافة؟» الأسبوعي (myth.py): ينبني الجمعة وينشر بس بموافقة البوت
     price_looks=dict(on=False),     # أشكال ريل السعر الخمسة وجمل الافتتاح (pricereel.pick)، تنشغل بعد موافقة المستخدم
     edu3=dict(on=True, every=3),     # بوست تعليمي كل 3 ساعات ليل ونهار (edu.py يعبي المواعيد الفارغة)
     fb_page_ok="1540014652538284", # الرئيسية 1540014652538284 (اختيار المستخدم) مفتوحة بموافقة المستخدم 22/12 الساعة 16:21. البديلة 1579220788603141 انحذفت. الصفحة الموافق عليها للنشر. مفتاح صفحة ثانية = قراءة بس لحد ما يتغير هذا الرقم
