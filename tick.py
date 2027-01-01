@@ -9,7 +9,7 @@ STATE = ROOT / "cloud" / "آخر تشغيل.json"
 NOW = ROOT / "cloud" / "انشر هسه.json"
 MEDIA = {".png", ".jpg", ".jpeg", ".mp4", ".mov", ".webm"}
 KEEP_DAYS, BUDGET = 7, 40 * 60
-HEAVY = {"run_all.py", "shortd.py", "appreels.py", "office6.py", "tt.py", "owner.py", "edu.py", "paper.py", "reels2.py", "pricereel.py", "ttdaily.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
+HEAVY = {"run_all.py", "shortd.py", "appreels.py", "office6.py", "tt.py", "owner.py", "edu.py", "paper.py", "reels2.py", "pricereel.py", "ttdaily.py", "myth.py"}      # تحتاج ffmpeg (البوت ممكن ينشر فيديو)
 
 def jobs(st):
     """[(الاسم، الأمر، الوقت أو None، كل كم دقيقة، الإزاحة، المهلة بالثواني)] بترتيب التشغيل."""
@@ -40,6 +40,8 @@ def jobs(st):
             import paper
             daily += [(f"paper-{t}", ["paper.py", "run"], t, 0, 0, 1500) for t in paper.slots()]
         except Exception as e: log("السحابة", f"ريلز الكولاج: {type(e).__name__}")
+    my = st.get("myth") or {}
+    if my.get("on"): daily.append(("myth", ["myth.py", "make"], my.get("time", "21:00"), 0, 0, 2700))      # يشتغل بس بيومه (الجمعة)
     e3 = st["edu3"]
     if e3["on"]: daily += [(f"edu-{h:02}", ["edu.py"], f"{h:02}:00", 0, 0, 900) for h in range(0, 24, int(e3["every"]))]      # بعد الثابت بنفس الوقت
     last = []

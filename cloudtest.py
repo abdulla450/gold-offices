@@ -51,5 +51,9 @@ def tt_test():
     import ttdaily
     return ttdaily.test()
 step("tiktok daily", tt_test); step("story render", story_test); step("price reel", price_test)
+def myth_test():
+    import myth
+    return myth.selftest(ROOT / "cloud" / "فحص ريل الخرافة")
+step("myth reel", myth_test)
 jwrite(ROOT / "cloud" / "نتيجة الفحص.json", out)
 print("result:", sum(x["ok"] for x in out), "/", len(out))

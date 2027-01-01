@@ -221,6 +221,7 @@ def selftest(outdir):
     fx = outdir / "history_test.json"; fx.write_text(json.dumps(h), encoding="utf-8")
     env = dict(os.environ, PYTHONIOENCODING="utf-8", CHROME=str(P("CHROME", r"C:\Program Files\Google\Chrome\Application\chrome.exe")))
     if "HYPERFRAMES" not in env and sys.platform != "win32": env["HYPERFRAMES"] = "npx|--yes|hyperframes@0.10.70"
+    env.setdefault("PR_HOOK", "2"); env.setdefault("PR_LOOK", "1")      # الفحص يجرب جملة «خمّن» (الرقم يتأخر لحد الجواب)
     out = outdir / "reel.mp4"
     r = subprocess.run([sys.executable, "daily.py", "make", "--history", str(fx), "--posts", str(OFF2), "--outro", str(P("OUTRO", "")), "--out", str(out), "--date", str(day),
                         "--tts", str(P("GEMINI_TTS", str(pathlib.Path.home() / ".claude/skills/gemini-tts/scripts/gemini_tts.py")))],

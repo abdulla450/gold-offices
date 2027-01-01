@@ -93,6 +93,10 @@ def run(t):
     p = plan(); slot = next((s for s in p.get("slots", []) if s.get("time") == t), None)
     if not p.get("on") or not settings().get("auto_publish", True): return log("الريلين", "الخطة مطفية أو النشر التلقائي واكف")
     if not slot or slot.get("source", "auto") == "off": return
+    try:
+        import myth
+        if myth.at(now().date(), t): return log("الريلين", f"موعد {t}: ريل «حقيقة لو خرافة؟» موافق عليه بهالموعد، ما ينزل شورت")
+    except Exception: pass
     if not slot.get("youtube"): os.environ["GO_NO_YT"] = "1"      # شورت واحد باليوم لليوتيوب
     st = jread(STATE, {}) or {}; kind = kind_at(st.get("n", 0))
     if slot.get("source") == "price":      # موعد ريل السعر: إذا ما جاهز (عطلة، سعر قديم، الصوت غلط) ينزل درس بمكانه
