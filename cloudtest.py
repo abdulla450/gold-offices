@@ -42,6 +42,7 @@ def story_test():
     b = storymake.make("sunpoll", dict(kind="poll", caption="🗳 استطلاع\n\nشنو أكثر شي يضيّع فلوس المتداول؟\n\nأ) الطمع\nب) بدون وقف"), T / "story_quiz.jpg")
     import storyday
     r = storyday.today(); m = r and storymake.mithqal(r[0], T / "story_mithqal.jpg")
+    import storymix; storymix.run(dry=str(T / "storymix"))
     if not (a and b and m): raise RuntimeError(f"الستوري ما انرسم (مثقال: {bool(m)}, سعر: {bool(r)})")
     return a[1:], b[1:]
 def price_test():
