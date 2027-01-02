@@ -45,6 +45,7 @@ def jobs(st):
     e3 = st["edu3"]
     if e3["on"]: daily += [(f"edu-{h:02}", ["edu.py"], f"{h:02}:00", 0, 0, 900) for h in range(0, 24, int(e3["every"]))]      # بعد الثابت بنفس الوقت
     last = []
+    if (st.get("yt_news") or {}).get("on"): last.append(("ytnews", ["newsshort.py", "run"], None, 10, 5, 900))      # شورتات أخبار اليوتيوب (صباح، مسا، عاجل)
     sr = st.get("stories") or {}
     if sr.get("on"):      # الستوريات: وحدة بكل جولة إذا حان وقتها، والبوت يدز ستوريات التيك توك مرة باليوم
         last.append(("storymix", ["storymix.py", "run"], None, 10, 5, 600)); last.append(("stories", ["stories.py", "run"], None, 10, 5, 600)); daily.append(("stories-bot", ["stories.py", "bot"], sr.get("bot_time", "18:00"), 0, 0, 300))
