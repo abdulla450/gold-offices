@@ -209,6 +209,8 @@ def run():
     if cloud_live():
         print("ملاحظة: النظام في وضع الاستعداد (Cloud Live)، لا يتم النشر.")
         return
+    if office3.fb_down():      # ميتا رافضة المفتاح (190): الستوريات تنتظر بالوارد، ما تنشال ولا نلح على ميتا
+        return
     
     st = jread(STATE, {}) or {}
     item = pick(st, c)

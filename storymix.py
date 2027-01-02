@@ -185,6 +185,9 @@ def run(dry=None):
     try:
         if not dry and not (settings().get("stories", {}).get("on")):
             return
+        if not dry:
+            import office3
+            if office3.fb_down(): return      # فيسبوك وإنستغرام موقوفين (190): ما نرسم ستوريات تخيس بالوارد
         today = now().date()
         st = jread(STATE, {}) or {}
         days = st.setdefault("days", {})
